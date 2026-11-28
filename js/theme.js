@@ -1,7 +1,8 @@
 /**
  * theme.js — 教師個人化介面風格管理
- * 第一次登入（這個 email 在 userThemes 還沒有偏好）、尚未登入、或還不知道是誰：預設 glass（簡約磨砂玻璃）。
- * 已選過風格的教師維持自己的選擇。系統設定「畫面風格」只作為後台顯示／管理員設定，不再覆蓋個人「尚未選擇」的情況。
+ * 第一次登入（這個 email 在伺服器與本機都還沒有偏好）、尚未登入、或還不知道是誰：預設 glass（簡約磨砂玻璃）。
+ * 已選過風格的教師維持自己的選擇。伺服器「教師email.畫面風格」有值時跨裝置套用並快取到本機；空白時不寫入，直到使用者主動切換。
+ * 系統設定「畫面風格」只作為後台顯示／管理員設定，不再覆蓋個人「尚未選擇」的情況。
  */
 (function () {
   const NS = (window.DaidiaoShim && window.DaidiaoShim.keys && String(window.DaidiaoShim.keys.token || '').replace(/token$/, '')) || 'DAIDIAO.s2.';
@@ -114,9 +115,39 @@
     return apply(getSavedForCurrentUser(), { persistLocal: false });
   }
 
+  function parseServerTheme(v) {
+    if (v === null || v === undefined || String(v).trim() === '') return '';
+    const s = String(v).trim().toLowerCase();
+    if (s === 'classic' || /經典|原版/.test(s)) return 'classic';
+    if (s === 'glass' || /玻璃|磨砂/.test(s)) return 'glass';
+    return '';
+  }
+
+  /** 登入後：伺服器有值就套用並快取本機；空白則維持目前（本機偏好或第一次預設 glass），不寫回伺服器。 */
+  function syncFromServer(theme) {
+    const v = parseServerTheme(theme);
+    if (v === 'glass' || v === 'classic') {
+      return apply(v, { persistUser: true, persistLocal: true, silent: true });
+    }
+    return current();
+  }
+
+  function saveThemeToServer_(style) {
+    const { email } = currentUserIdentity();
+    if (!email) return;
+    if (!window.DaidiaoApi || typeof window.DaidiaoApi.call !== 'function') return;
+    const next = (style === 'classic') ? 'classic' : 'glass';
+    Promise.resolve(window.DaidiaoApi.call('write', {
+      ops: [{ op: 'update', table: '教師email', key: { email: email }, set: { theme: next }, note: '設定畫面風格' }]
+    })).catch(function (e) {
+      try { console.warn('無法把畫面風格存到伺服器：', (e && e.message) || e); } catch (err) {}
+    });
+  }
+
   function toggleForCurrentUser() {
     const next = current() === 'glass' ? 'classic' : 'glass';
     apply(next, { persistUser: true, persistLocal: true });
+    saveThemeToServer_(next);
     if (typeof window.DaidiaoToast === 'function') {
       const { name, email } = currentUserIdentity();
       const who = (name && name !== '讀取中...') ? name : (email ? email.split('@')[0] : '您');
@@ -187,9 +218,17 @@
     apply(DEFAULT_STYLE, { persistLocal: false, silent: true });
   }
 
+  function pullFromWhoami() {
+    if (!window.DaidiaoApi || typeof window.DaidiaoApi.call !== 'function') return;
+    Promise.resolve(window.DaidiaoApi.call('whoami')).then(function (w) {
+      if (w && w.valid) syncFromServer(w.theme);
+    }).catch(function () {});
+  }
+
   function init() {
     mountFloatBtn();
     syncForUser();
+    pullFromWhoami();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -214,6 +253,7 @@
     apply,
     syncFromStore: syncForUser,
     syncFromMockBook: syncForUser,
+    syncFromServer,
     toggleForCurrentUser,
     getSavedForCurrentUser,
     systemStyle,
