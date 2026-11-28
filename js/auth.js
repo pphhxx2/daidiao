@@ -121,16 +121,31 @@
   #dd-login .dd-lg-msg.info{color:#334155;background:rgba(219,234,254,.7);border-color:rgba(147,197,253,.5)}
   #dd-login .dd-lg-retry{display:none;margin:0 auto;padding:9px 18px;font:inherit;font-size:14px;border:0;border-radius:10px;color:#fff;background:#2563eb;cursor:pointer}
   #dd-login .dd-lg-foot{margin:20px 0 0;font-size:12px;line-height:1.7;color:#94a3b8}
-  #dd-auth-pill{position:fixed;left:12px;bottom:12px;z-index:9000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 90px);padding:6px 8px 6px 12px;font:12.5px/1.2 "Noto Sans TC",system-ui,sans-serif;color:#334155;
-    background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.35);border-radius:999px;box-shadow:0 4px 14px rgba(15,23,42,.08)}
-  #dd-auth-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #dd-auth-pill button{flex:none;padding:5px 11px;font:inherit;color:#475569;background:rgba(241,245,249,.95);border:1px solid rgba(148,163,184,.4);border-radius:999px;cursor:pointer}
-  #dd-auth-pill button:hover{background:#e2e8f0}
+  /* 帳號列：樣式完全自給自足（不依賴頁面 CSS）。已登入再開其他頁也會注入——以前只在登入畫面出現時才寫入，導致列變成未定位的普通 div，跟著版面流動。
+     !important 是為了不被各頁的 body flex／通用 div 規則蓋掉。max-width 限制在畫面左半，避開置中的「封存管理」與批量封存列、以及右下浮動鈕。 */
+  #dd-auth-pill{position:fixed !important;left:12px !important;bottom:12px !important;right:auto !important;top:auto !important;
+    inset:auto auto 12px 12px !important;margin:0 !important;transform:none !important;float:none !important;
+    z-index:10040 !important;display:flex !important;align-items:center;gap:6px;box-sizing:border-box;
+    width:max-content;max-width:min(260px,calc(50vw - 72px));height:auto;padding:5px 6px 5px 10px;
+    font:12px/1.25 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;color:#1e293b;
+    background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
+    border:1px solid rgba(255,255,255,.82);border-radius:999px;
+    box-shadow:0 4px 16px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.9);pointer-events:auto}
+  #dd-auth-pill #dd-auth-who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto}
+  #dd-auth-pill #dd-auth-out{flex:none;padding:4px 10px;font:inherit;font-size:12px;color:#475569;background:rgba(241,245,249,.95);
+    border:1px solid rgba(148,163,184,.4);border-radius:999px;cursor:pointer;line-height:1.2}
+  #dd-auth-pill #dd-auth-out:hover{background:#e2e8f0}
+  @media (max-width:420px){#dd-auth-pill{left:8px !important;bottom:8px !important;inset:auto auto 8px 8px !important;max-width:calc(50vw - 72px);padding:4px 5px 4px 8px;gap:4px;font-size:11px}}
   @media print{#dd-auth-pill,#dd-login{display:none!important}}`;
   function el(id) { return document.getElementById(id); }
+  function ensureCss() {   // 登入畫面與帳號列共用；每次掛上帳號列都要呼叫，不能只在登入畫面出現時才注入
+    let st = el('dd-auth-css');
+    if (!st) { st = document.createElement('style'); st.id = 'dd-auth-css'; (document.head || document.documentElement).appendChild(st); }
+    st.textContent = CSS;
+  }
   function buildOverlay() {
     if (el('dd-login')) return el('dd-login');
-    if (!el('dd-login-css')) { const st = document.createElement('style'); st.id = 'dd-login-css'; st.textContent = CSS; document.head.appendChild(st); }
+    ensureCss();
     const ov = document.createElement('div'); ov.id = 'dd-login';
     ov.innerHTML = `<div class="dd-lg-card" role="dialog" aria-label="登入">
       <div class="dd-lg-logo">🗓️</div><h1>教師課務調整系統</h1>
@@ -169,17 +184,28 @@
     document.documentElement.style.overflow = '';
   }
   // ---------- 左下角：目前帳號與登出 ----------
-  function mountPill() {
+  function shortLabel_(e) {
+    const at = e.indexOf('@');
+    return at > 0 ? e.slice(0, at) : e;   // 畫面只顯示 @ 前面，完整 email 放在 title（窄螢幕才塞得下，也不和置中的「封存管理」重疊）
+  }
+  function mountPill(forceEmail) {
     const go = () => {
+      ensureCss();
       let pill = el('dd-auth-pill');
-      const e = email(); if (!e) { if (pill) pill.remove(); return; }
+      const e = forceEmail || email();
+      if (!e) { if (pill) pill.remove(); return; }
       if (!pill) {
         pill = document.createElement('div'); pill.id = 'dd-auth-pill';
+        pill.setAttribute('role', 'status');
         pill.innerHTML = '<span id="dd-auth-who"></span><button type="button" id="dd-auth-out" title="登出並清除這個分頁的登入資訊">登出</button>';
-        document.body.appendChild(pill);
+        // 關鍵定位也寫在 inline，即使樣式標籤被頁面清掉，列仍會釘在左下（不會跟著 flex 版面流動）
+        pill.style.cssText = 'position:fixed;left:12px;bottom:12px;right:auto;top:auto;z-index:10040;margin:0;transform:none;';
+        (document.body || document.documentElement).appendChild(pill);
         el('dd-auth-out').onclick = logout;
       }
-      el('dd-auth-who').textContent = '👤 ' + e; pill.title = e;
+      el('dd-auth-who').textContent = '👤 ' + shortLabel_(e);
+      pill.title = e;
+      pill.dataset.email = e;
     };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go, { once: true });
   }
@@ -216,7 +242,7 @@
     location.reload();
   }
 
-  window.DaidiaoAuth = { active, ensure, reauth, logout, token: () => valid(0), email, info, _decode: decode };
+  window.DaidiaoAuth = { active, ensure, reauth, logout, token: () => valid(0), email, info, _decode: decode, _forcePill: (e) => mountPill(e), _ensureCss: ensureCss };
 
   if (active()) {   // 一載入就先檢查：沒登入就立刻顯示登入畫面，不用等第一個 API 呼叫
     const boot = () => { if (valid(60)) mountPill(); else ensure().catch(() => {}); };
