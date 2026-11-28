@@ -1,0 +1,1063 @@
+<!-- 自動產生（tools/build.py）自原始 AdminSwapAudit.txt；之後大修可直接改這個檔 -->
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>調課審核管理</title>
+    <!-- 注入：API 層（正式版設定 DAIDIAO_API_URL 後 mock 不會被使用）+ 前端商業邏輯 + 共用畫面功能 -->
+    <script src="js/config.js"></script>
+    <script src="mock/gas-shim.js"></script>
+    <script src="mock/seed-data.js"></script>
+    <script src="mock/gas-bundle.js"></script>
+    <script src="mock/mock-backend.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/logic/shared.gen.js"></script>
+    <script src="js/logic/store.js"></script>
+    <script src="js/logic/templates.js"></script>
+    <script src="js/logic/app.js"></script>
+    <script src="js/gas-compat.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/standalone-bar.js"></script>
+    <link rel="stylesheet" href="css/glass-theme.css">
+    <link rel="stylesheet" href="css/admin-extra.css">
+    <script src="js/theme.js"></script>
+
+    <!-- ===== include: StylePrint ===== -->
+<style>
+  /* =========================================
+     1. 列印預覽視窗外框 (Modal)
+     ========================================= */
+  .print-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.8); z-index: 3000;
+    display: none; justify-content: center; align-items: center;
+    flex-direction: column; overflow: hidden;
+  }
+  .print-modal-header {
+    width: 100%; max-width: 1100px; margin-bottom: 10px; color: white;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .print-action-bar { display: flex; gap: 10px; }
+
+  /* =========================================
+     2. A4 預覽容器 (關鍵修改)
+     ========================================= */
+  .a4-preview-container {
+    /* 強制設定為 A4 橫向尺寸 (297mm x 210mm) */
+    width: 297mm !important;
+    height: 210mm !important;
+    min-width: 297mm;
+    min-height: 210mm;
+    
+    background: white; 
+    padding: 0; /* 內距由 PrintLogic 控制，這裡歸零 */
+    margin: 0 auto;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5); 
+    
+    /* ★★★ 關鍵：螢幕預覽時縮小 85%，防止被螢幕擠壓變形 ★★★ */
+    transform: scale(0.85);
+    transform-origin: top center; 
+    
+    /* 修正縮放後下方留白過多的問題 */
+    margin-bottom: -50px; 
+    
+    /* 強制字體重置 */
+    color: #000; 
+    font-family: "Noto Sans TC", sans-serif;
+    box-sizing: border-box;
+    overflow: hidden; /* 禁止出現捲軸 */
+  }
+
+  /* =========================================
+     3. 樣式隔離保護區 (#print-preview-box)
+     ========================================= */
+  
+  /* 強制重置表格樣式，避免被外部干擾 */
+  #print-preview-box table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    min-width: 0 !important; 
+    margin: 0 !important;
+    background-color: transparent !important;
+    table-layout: fixed !important; /* 固定表格寬度 */
+  }
+
+  /* 強制重置標題 (TH) */
+  #print-preview-box th {
+    background-color: #f0f0f0 !important; 
+    color: #000 !important;                
+    border: 1px solid #000 !important;     
+    padding: 4px !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    height: auto !important;
+    font-size: 13px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 強制重置內容 (TD) */
+  #print-preview-box td {
+    border: 1px solid #000 !important;
+    padding: 4px !important;
+    color: #000 !important; 
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+  }
+  
+  /* =========================================
+     4. 按鈕樣式
+     ========================================= */
+  .btn-search { 
+    border: none; padding: 8px 15px; border-radius: 4px; 
+    cursor: pointer; color: white; font-weight: bold;
+    font-size: 0.9em;
+  }
+  .btn-search:hover { filter: brightness(1.1); }
+
+  /* =========================================
+     5. 列印模式專用設定 (@media print)
+     ========================================= */
+  @media print {
+    @page { 
+      size: A4 landscape; 
+      margin: 0; /* 關鍵：讓 PrintLogic 的 padding 生效 */
+    }
+    
+    body > :not(#print-modal) { display: none !important; }
+    
+    html, body {
+      width: 100%; height: 100%; margin: 0 !important; padding: 0 !important;
+      background: white; overflow: visible;
+    }
+    
+    #print-modal {
+      display: block !important; position: absolute; left: 0; top: 0; 
+      width: 100%; height: 100%; background: white; z-index: 9999;
+    }
+    
+    .print-modal-header, .print-action-bar { display: none !important; }
+    
+    /* 列印時取消縮放，還原 100% 大小 */
+    #print-preview-box {
+      width: 297mm !important; 
+      height: 210mm !important;
+      transform: none !important; /* 取消螢幕的 scale(0.85) */
+      margin: 0 !important; 
+      box-shadow: none !important;
+      padding: 0 !important; /* 外層 padding 歸零，靠內部 padding */
+    }
+    
+    /* 強制列印背景色 */
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+</style>
+<!-- ===== /include: StylePrint ===== -->
+    <!-- 原本的 <base target="_top"> 是 GAS iframe 用的，單機版移除 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <!-- ===== include: StyleSchedule ===== -->
+<style>
+  /* =========================================
+     共用元件：課表查詢視窗 (Modal) & 表格樣式
+     ========================================= */
+
+  /* 1. 遮罩層 (背景變暗) */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6); /* 半透明黑底 */
+    z-index: 2000; /* 確保在最上層 */
+    display: none; /* 預設隱藏 */
+    justify-content: center;
+    align-items: center;
+    animation: fadeIn 0.2s;
+  }
+
+  /* 2. 視窗本體 */
+  .modal-box {
+    background: white;
+    width: 90%;
+    max-width: 800px;
+    max-height: 90vh; /* 最大高度不超過螢幕 90% */
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* 3. 視窗標題列 */
+  .modal-header {
+    padding: 15px 20px;
+    background-color: #2c3e50; /* 深藍色背景 */
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .modal-title {
+    font-size: 1.2em;
+    font-weight: bold;
+  }
+
+  .modal-close {
+    cursor: pointer;
+    font-size: 1.5em;
+    color: #ccc;
+    transition: color 0.2s;
+  }
+
+  .modal-close:hover {
+    color: white;
+  }
+
+  /* 4. 視窗內容區 (可捲動) */
+  .modal-body {
+    padding: 20px;
+    overflow-y: auto; /* 內容太長時出現捲軸 */
+  }
+
+  /* 5. 課表表格樣式 */
+  .schedule-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    table-layout: fixed; /* 固定寬度，避免格子忽大忽小 */
+  }
+
+  .schedule-table th, 
+  .schedule-table td {
+    border: 1px solid #ddd;
+    padding: 4px;
+    text-align: center;
+    font-size: 0.9em;
+    vertical-align: middle; /* 內容垂直置中 */
+    
+    /* ★★★ 修改重點：強制設定高度，避免沒課時變扁 ★★★ */
+    height: 60px;  
+    box-sizing: border-box;
+  }
+
+  /* 新增：第3欄屬性的文字樣式 (稍微小一點、顏色淡一點) */
+  .cell-attr {
+    font-size: 0.85em;
+    color: #95a5a6; /* 灰色 */
+    margin-top: 2px;
+  }
+  
+  .cell-course { font-weight: bold; color: #2c3e50; }
+  .cell-class { font-size: 0.9em; color: #e67e22; font-weight: bold; }
+
+  .schedule-table th {
+    background-color: #ecf0f1;
+    color: #333;
+    font-weight: bold;
+    height: 40px;
+  }
+
+  /* 午休列樣式 */
+  .lunch-row td {
+    background-color: #fcf3cf; /* 淡黃色 */
+    font-weight: bold;
+    color: #7f8c8d;
+    letter-spacing: 2px;
+    height: 30px;
+  }
+
+  /* 手機版適配 */
+  @media (max-width: 600px) {
+    .modal-box {
+      width: 95%;
+      max-height: 95vh;
+    }
+    .schedule-table th, 
+    .schedule-table td {
+      font-size: 0.8em; /* 手機上字體縮小 */
+      padding: 5px 2px;
+    }
+  }
+</style>
+<!-- ===== /include: StyleSchedule ===== -->
+    <style>
+      /* --- 基礎樣式 --- */
+      body { font-family: 'Noto Sans TC', sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+      .container { max-width: 1000px; margin: 0 auto; }
+      .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; background: white; padding: 15px 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+      .header h2 { margin: 0; color: #8e44ad; display: flex; align-items: center; gap: 10px; }
+      .count-badge-header { background-color: #e74c3c; color: white; font-size: 0.7em; padding: 2px 10px; border-radius: 12px; vertical-align: middle; }
+      .btn-back { background-color: #95a5a6; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; text-decoration: none; font-weight: bold; }
+      
+      /* --- 卡片樣式 --- */
+      .card { background: white; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); padding: 12px 14px; margin-bottom: 12px; border-left: 6px solid #ccc; transition: transform 0.2s; }
+      .status-pending { border-left-color: #f39c12; } 
+      .status-pass { border-left-color: #27ae60; }    
+      .status-reject { border-left-color: #c0392b; }  
+      .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed #eee; color: #555; font-size: 0.9em; }
+      .serial-tag { background: #eee; padding: 2px 8px; border-radius: 4px; font-family: monospace; font-weight: bold; }
+      
+      /* --- 調課內容 --- */
+      .swap-container { display: flex; align-items: center; justify-content: space-between; background-color: #f9f9f9; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; }
+      .teacher-block { flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center; }
+      .teacher-title { font-size: 0.85em; color: #999; margin-bottom: 4px; }
+      .teacher-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background-color: #e8f6f3; color: #16a085; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 1em; cursor: pointer; border: 1px solid #d1f2eb; transition: all 0.2s ease; box-shadow: 0 2px 0 #d1f2eb; }
+      .teacher-link:hover { background-color: #1abc9c; color: white; border-color: #16a085; transform: translateY(-3px); box-shadow: 0 4px 8px rgba(26, 188, 156, 0.4); }
+      .teacher-link::after { content: "📅"; font-size: 0.85em; opacity: 0.8; }
+      .detail-row { font-size: 0.9em; color: #555; line-height: 1.35; margin-top: 4px; }
+      .highlight { color: #e67e22; font-weight: bold; }
+      .swap-icon { font-size: 1.5em; color: #bdc3c7; margin: 0 10px; }
+      .meta-info { background-color: #fff8e1; padding: 6px 8px; border-radius: 4px; font-size: 0.9em; color: #795548; margin-bottom: 8px; }
+      
+      /* --- 按鈕區 --- */
+      .control-panel { border-top: 1px solid #eee; padding-top: 8px; }
+      .audit-action-row { display: flex; justify-content: space-between; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+      .audit-decision-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0; flex: 0 1 auto; gap: 10px; }
+      .current-status-text { font-weight: bold; font-size: 1em; flex: 0 1 auto; }
+      .decision-btns { display: flex; gap: 10px; }
+      .action-buttons-row { display: flex; flex-wrap: wrap; gap: 6px; background-color: #f0f3f4; padding: 6px 8px; border-radius: 6px; animation: fadeIn 0.3s; flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
+      .audit-action-row .action-label { display: none; }
+      .action-label { width: 100%; font-size: 0.85em; color: #7f8c8d; margin-bottom: 5px; font-weight: bold; }
+      
+      .btn { border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; font-size: 0.85em; transition: 0.2s; display: inline-flex; align-items: center; gap: 5px; }
+      .btn:disabled, .btn.disabled { background-color: #bdc3c7 !important; cursor: not-allowed; pointer-events: none; }
+      .btn-pass { background-color: #27ae60; opacity: 0.8; } 
+      .btn-pass:hover { background-color: #219150; opacity: 1; transform: scale(1.05); }
+      .btn-reject { background-color: #c0392b; opacity: 0.8; }
+      .btn-reject:hover { background-color: #a93226; opacity: 1; transform: scale(1.05); }
+      .btn-mail { background-color: #3498db; }
+      .btn-mail:hover { background-color: #2980b9; transform: translateY(-2px); }
+      .btn-mail-all { background: linear-gradient(135deg, #2980b9, #1f618d); } 
+      .btn-print { background-color: #8e44ad; }
+      .btn-print:hover { background-color: #732d91; transform: translateY(-2px); }
+      .btn-archive { background-color: #7f8c8d; }
+      .btn-archive:hover { background-color: #2c3e50; transform: translateY(-2px); }
+
+      /* --- Loading & Modal --- */
+      .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 999; display: none; justify-content: center; align-items: center; flex-direction: column; }
+      .spinner { font-size: 3em; animation: spin 1s linear infinite; margin-bottom: 20px; color: #3498db; }
+      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+      .no-data { text-align: center; color: #aaa; padding: 50px; font-size: 1.2em; }
+      
+      /* --- 列印預覽 Modal --- */
+      .print-modal-overlay {
+         position: fixed !important; top: 0 !important; left: 0 !important;
+         width: 100vw !important; height: 100vh !important;
+         background-color: rgba(50, 50, 50, 0.95) !important;
+         z-index: 2147483647 !important; display: none;
+         flex-direction: column; justify-content: flex-start !important;
+         overflow: hidden !important; box-sizing: border-box;
+      }
+      .print-modal-header {
+         flex: 0 0 60px !important; width: 100% !important;
+         background-color: #2c3e50 !important; color: white !important;
+         display: flex !important; justify-content: space-between; align-items: center;
+         padding: 0 20px !important; box-sizing: border-box; border-bottom: 1px solid #444; z-index: 10;
+      }
+      .a4-preview-container {
+         flex: 1 !important; width: 100% !important; background-color: #525659;
+         overflow-y: auto !important; overflow-x: hidden !important;
+         padding: 30px 0; box-sizing: border-box;
+         display: flex; flex-direction: column; align-items: center; gap: 20px;
+      }
+      .print-content-wrapper { transform-origin: top center; transition: transform 0.2s; display: flex; flex-direction: column; align-items: center; }
+      .print-sheet {
+         width: 297mm; min-height: 210mm; background: white; padding: 10mm;
+         box-sizing: border-box; box-shadow: 0 0 15px rgba(0,0,0,0.5);
+         margin: 0 auto; page-break-after: always; flex-shrink: 0;
+      }
+      @media print {
+         @page { size: A4 landscape; margin: 0mm; }
+         html, body { width: 100%; height: 100%; margin: 0 !important; padding: 0 !important; background: white; }
+         body * { visibility: hidden; }
+         #print-modal, #print-modal * { visibility: visible; }
+         #print-modal { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; background: white !important; display: block !important; overflow: visible !important; }
+         .print-modal-header { display: none !important; }
+         .a4-preview-container { width: 100% !important; height: auto !important; background: none !important; padding: 0 !important; display: block !important; overflow: visible !important; }
+         .print-content-wrapper { width: 100% !important; display: block !important; transform: none !important; }
+         .print-sheet { width: 296mm !important; height: 209mm !important; margin: 0 auto !important; box-shadow: none !important; display: block !important; overflow: hidden !important; }
+         .print-sheet:last-child { page-break-after: auto !important; break-after: auto !important; }
+      }
+
+      /* --- ★★★ 課表視窗樣式 (StyleSchedule 的部分) ★★★ --- */
+      .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 10000; display: none; justify-content: center; align-items: center; }
+      .modal-box { background: #fff; width: 90%; max-width: 600px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.3); animation: slideIn 0.3s; }
+      .modal-header { background: #3498db; color: #fff; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+      .modal-title { font-size: 1.2em; font-weight: bold; }
+      .modal-close { font-size: 1.5em; cursor: pointer; }
+      .modal-body { padding: 0; max-height: 70vh; overflow-y: auto; }
+      .schedule-table { width: 100%; border-collapse: collapse; }
+      .schedule-table th { background: #ecf0f1; padding: 10px; border-bottom: 2px solid #bdc3c7; color: #7f8c8d; }
+      .schedule-table td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; vertical-align: top; }
+      .schedule-table tr:last-child td { border-bottom: none; }
+      .cell-course { font-weight: bold; color: #2c3e50; font-size: 1em; }
+      .cell-class { color: #e67e22; font-size: 0.9em; margin-top: 2px; }
+      .cell-attr { font-size: 0.75em; color: #95a5a6; background: #f4f6f9; padding: 1px 4px; border-radius: 3px; display: inline-block; margin-top: 2px; }
+      .lunch-row td { background-color: #fcf3cf; color: #f39c12; font-weight: bold; letter-spacing: 2px; padding: 6px; }
+      @keyframes slideIn { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+      
+      @media (max-width: 900px) {
+        .audit-action-row { align-items: stretch; }
+        .action-buttons-row { justify-content: flex-start; }
+        .audit-decision-row { width: 100%; justify-content: space-between; }
+      }
+      @media (max-width: 600px) { .swap-container { flex-direction: column; gap: 15px; } .swap-icon { transform: rotate(90deg); } }
+    </style>
+  </head>
+  <body>
+
+    <div id="loading" class="loading-overlay">
+      <div id="loading-icon" class="spinner">⏳</div>
+      <div id="loading-text">資料讀取中...</div>
+    </div>
+
+    <div id="print-modal" class="print-modal-overlay">
+      <div class="print-modal-header">
+        <h3 style="margin:0;">🖨️ 列印預覽 (橫式 A4)</h3>
+        <div>
+          <button class="btn btn-print" onclick="window.print()">🖨️ 確認列印</button>
+          <button class="btn" style="background-color:#f39c12;" onclick="togglePrintTarget(this)">🔄 切換對象</button>
+          <button class="btn btn-archive" onclick="closePrintPreview()">❌ 關閉</button>
+        </div>
+      </div>
+      <div id="print-preview-box" class="a4-preview-container">
+        <div id="print-content-area" class="print-content-wrapper"></div>
+      </div>
+    </div>
+
+    <div id="schedule-modal" class="modal-overlay" onclick="closeModal(event)">
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-header">
+          <div id="modal-title-text" class="modal-title">老師課表</div>
+          <div class="modal-close" onclick="closeModal()">×</div>
+        </div>
+        <div class="modal-body" id="modal-content">載入中...</div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="header">
+        <h2>
+          📋 調課審核管理 
+          <span id="header-count" class="count-badge-header" style="display:none;">0</span>
+        </h2>
+        <div class="header-actions">
+          <button type="button" class="btn btn-bulk-archive" onclick="DaidiaoUI.enterBulkArchiveMode('swap', loadData)">📦 批量封存</button>
+          <a href="index.html" class="btn-back">⬅ 回首頁</a>
+        </div>
+      </div>
+      <div id="list-container"></div>
+    </div>
+
+    <script>
+      window.onload = function() { loadData(); };
+
+      function loadData() {
+        showLoading(true);
+        google.script.run
+          .withSuccessHandler(renderList)
+          .withFailureHandler(err => { showResult(false, "讀取失敗：" + err.message); })
+          .getPendingSwaps();
+      }
+
+      function renderList(data) {
+        const container = document.getElementById('list-container');
+        container.innerHTML = '';
+        showLoading(false);
+
+        const countBadge = document.getElementById('header-count');
+        const rowCount = (data || []).reduce((n, g) => n + (Array.isArray(g.items) && g.items.length ? g.items.length : 1), 0);
+        if (rowCount > 0) {
+          countBadge.textContent = String(rowCount);
+          countBadge.style.display = 'inline-block';
+        } else {
+          countBadge.style.display = 'none';
+        }
+
+        if (!data || data.length === 0) {
+          container.innerHTML = '<div class="no-data">太棒了！目前沒有待處理的項目 🎉</div>';
+          return;
+        }
+
+        data.forEach(item => {
+          const card = document.createElement('div');
+          
+          let statusClass = 'status-pending';
+          let statusText = '<span style="color:#f39c12">⏳ 待審核</span>';
+          let isPassed = false;
+          let isRejected = false;
+
+          if (DaidiaoUI.isPassStatus(item.status)) {
+            statusClass = 'status-pass';
+            statusText = '<span style="color:#27ae60">✅ 審核通過</span>';
+            isPassed = true;
+          } else if (DaidiaoUI.isRejectStatus(item.status)) {
+            statusClass = 'status-reject';
+            const reasonDisplay = item.rejectReason ? ` (${item.rejectReason})` : "";
+            statusText = `<span style="color:#c0392b">❌ 退件${reasonDisplay}</span>`; 
+            isRejected = true;
+          }
+
+          if (item.isMailed) {
+             statusClass = 'status-done';
+             statusText += ' <span style="color:#7f8c8d; font-size:0.9em;">(🏁 已發送通知)</span>';
+          }
+
+          card.className = `card ${statusClass}`;
+          card.id = `card-${item.serial}`;
+          const serial = item.serial || '無單號';
+          card.dataset.serial = serial;
+          card.dataset.status = item.status || '';
+          
+          let controlPanelHtml = '';
+          controlPanelHtml += DaidiaoUI.auditDecisionHtml({
+            serial: serial,
+            status: item.status,
+            rejectReason: item.rejectReason,
+            passOnclick: "doAudit('" + serial + "', 'pass')",
+            rejectOnclick: "doAudit('" + serial + "', 'reject')"
+          });
+
+          // 2. 功能按鈕
+          if (isPassed || isRejected) {
+            let btnsHtml = '';
+            let showAppBtn = true; 
+            if (isPassed) {
+               const isAppSameAsA = (item.applicant === item.teacherA);
+               const isAppSameAsB = (item.applicant === item.teacherB);
+               if (isAppSameAsA || isAppSameAsB) showAppBtn = false;
+            }
+            if (showAppBtn) {
+               const appDisabled = item.sentApp ? 'disabled' : '';
+               const appLabel = item.sentApp ? `申請人 (已寄)` : `寄:申請人 (${item.applicant})`;
+               btnsHtml += `<button class="btn btn-mail ${appDisabled}" onclick="doAction(this, '${serial}', 'mail_applicant')">${appLabel}</button> `;
+            }
+            if (isPassed) {
+               const allSent = (item.sentApp || !showAppBtn) && item.sentTeaA && item.sentTeaB;
+               const allDisabled = allSent ? 'disabled' : '';
+               const allLabel = allSent ? `🔔 全寄 (已完成)` : `🔔 全寄`;
+               btnsHtml = `<button class="btn btn-mail-all ${allDisabled}" onclick="doAction(this, '${serial}', 'mail_all')">${allLabel}</button> ` + btnsHtml;
+               const teaADisabled = item.sentTeaA ? 'disabled' : '';
+               const teaALabel = item.sentTeaA ? `調課師 (已寄)` : `寄:調課師 (${item.teacherA})`;
+               btnsHtml += `<button class="btn btn-mail ${teaADisabled}" onclick="doAction(this, '${serial}', 'mail_teacher')">${teaALabel}</button> `;
+               const teaBDisabled = item.sentTeaB ? 'disabled' : '';
+               const teaBLabel = item.sentTeaB ? `被調師 (已寄)` : `寄:被調師 (${item.teacherB})`;
+               btnsHtml += `<button class="btn btn-mail ${teaBDisabled}" onclick="doAction(this, '${serial}', 'mail_swap_teacher')">${teaBLabel}</button> `;
+               btnsHtml += `<button class="btn btn-print" onclick="openPrintPreview('${serial}')">🖨️ 列印通知</button> `;
+            }
+            btnsHtml += `<button class="btn btn-archive" onclick="doAction(this, '${serial}', 'archive')">📦 封存</button>`;
+            const reasonHtml = isRejected ? DaidiaoUI.auditRejectReasonHtml(item.rejectReason) : '';
+            controlPanelHtml += `
+              <div class="action-buttons-row" id="action-row-${serial}">
+                <div class="action-label">後續通知與處理：</div>
+                ${reasonHtml}${btnsHtml}
+              </div>
+            `;
+          }
+          controlPanelHtml = `<div class="audit-action-row">${controlPanelHtml}</div>`;
+
+          const noteHtml = item.note
+            ? `<span class="dd-note-chip">📝 <span class="dd-note-chip-label">備註</span>：${item.note}</span>`
+            : '';
+
+          card.innerHTML = `
+            <div class="card-header">
+              <div>
+                <span class="serial-tag">#${serial}</span>
+                <span class="dd-card-time">申請時間：${item.applyDate}</span>
+                <span class="dd-card-applicant"><strong>申請人：</strong> ${item.applicant}</span>
+                ${noteHtml}
+              </div>
+            </div>
+            <div class="swap-container">
+              <div class="teacher-block">
+                <div class="teacher-title">調課教師 (主動)</div>
+                <div class="teacher-link" onclick="viewSchedule('${item.teacherA}')" title="點擊查看課表">${item.teacherA}</div>
+                <div class="detail-row"><span class="highlight">${item.dateA} (${item.dayA || ''})</span> · ${item.periodA} (${item.infoA})</div>
+              </div>
+              <div class="swap-icon">⇄</div>
+              <div class="teacher-block">
+                <div class="teacher-title">被調教師 (配合)</div>
+                <div class="teacher-link" onclick="viewSchedule('${item.teacherB}')" title="點擊查看課表">${item.teacherB}</div>
+                <div class="detail-row"><span class="highlight">${item.dateB} (${item.dayB || ''})</span> · ${item.periodB} (${item.infoB})</div>
+              </div>
+            </div>
+            <div class="control-panel">
+              ${controlPanelHtml}
+            </div>
+          `;
+          container.appendChild(card);
+        });
+        if (window.DaidiaoUI && DaidiaoUI.syncBulkArchiveMode) DaidiaoUI.syncBulkArchiveMode();
+      }
+
+      async function doAudit(serial, action) {
+        let reason = "";
+        if (action === 'reject') {
+          reason = await DaidiaoUI.promptBox('退件調課申請', `單號：${serial}，請輸入退件原因：`, '請輸入退件原因…', { required: true, emptyMsg: '退件必須填寫原因！', okText: '確定退件', danger: true });
+          if (reason === null) return;
+        }
+        showLoading(true, "狀態更新中...");
+        google.script.run.withSuccessHandler((res) => { showLoading(false); loadData(); }).withFailureHandler((err) => { if (DaidiaoUI.isCancelled(err)) { showLoading(false); return; } showResult(false, "操作失敗：" + err.message); }).processSwapAudit(serial, action, reason);
+      }
+
+      async function doAction(btn, serial, type) {
+        let loadingText = "處理中...";
+        if (type === 'mail_all') loadingText = "正在發送所有信件...";
+        if (type === 'archive') loadingText = "正在封存資料...";
+        showLoading(true, loadingText);
+        btn.disabled = true;
+        const originalText = btn.innerHTML;
+        if (type.startsWith('mail')) {
+           google.script.run
+             .withSuccessHandler(res => {
+                showLoading(false); 
+                if (res.success) {
+                   if (type === 'mail_all') btn.innerHTML = "🔔 全寄 (已完成)";
+                   else btn.innerHTML = originalText.replace("寄:", "").split(" ")[0] + " (已寄)"; 
+                   if(type !== 'archive') showResult(true, res.message);
+                   setTimeout(() => { loadData(); }, 1500); 
+                } else {
+                   btn.disabled = false; btn.innerHTML = originalText; alert("寄信失敗：" + res.message);
+                }
+             })
+             .withFailureHandler(err => { showLoading(false); btn.disabled = false; btn.innerHTML = originalText; (DaidiaoUI.isCancelled(err) || alert("系統錯誤：" + err.message)); })
+             .sendSwapEmail(serial, type);
+        } else if (type === 'archive') {
+           showLoading(false); 
+           if(await DaidiaoUI.confirmBox('封存確認', ['確定要封存此單據嗎？'])) {
+               showLoading(true, "正在封存資料..."); 
+               google.script.run.withSuccessHandler(res => {
+                    showLoading(false);
+                    if (res.success) {
+                       showResult(true, `單號 ${serial} 封存完成！`);
+                       const card = document.getElementById(`card-${serial}`);
+                       if (card) { card.style.transition = "all 0.5s"; card.style.opacity = "0"; card.style.transform = "translateX(50px)"; setTimeout(() => { card.remove(); loadData(); }, 500); }
+                    } else {
+                       btn.disabled = false; btn.innerHTML = originalText; alert("封存失敗：" + res.message);
+                    }
+                 }).withFailureHandler(err => { showLoading(false); btn.disabled = false; btn.innerHTML = originalText; (DaidiaoUI.isCancelled(err) || alert("系統錯誤：" + err.message)); }).doSwapArchive(serial);
+           } else { btn.disabled = false; }
+        }
+      }
+      
+      function showLoading(show, text = "資料讀取中...") {
+        const el = document.getElementById('loading');
+        document.getElementById('loading-text').textContent = text;
+        el.style.display = show ? 'flex' : 'none';
+      }
+      function showResult(success, message) {
+        const el = document.getElementById('loading');
+        const icon = document.getElementById('loading-icon');
+        const txt = document.getElementById('loading-text');
+        el.style.display = 'flex';
+        icon.className = 'result-icon';
+        if (success) { icon.textContent = '✅'; txt.textContent = message; txt.style.color = '#27ae60'; setTimeout(() => { el.style.display = 'none'; }, 2000); } 
+        else { icon.textContent = '❌'; txt.textContent = message; txt.style.color = '#c0392b'; el.onclick = () => { el.style.display = 'none'; el.onclick = null; }; }
+      }
+
+      // ==========================================
+      // 列印功能 (JS)
+      // ==========================================
+      function openPrintPreview(serial) {
+        const modal = document.getElementById('print-modal');
+        const contentArea = document.getElementById('print-content-area');
+        modal.style.display = 'flex';
+        contentArea.innerHTML = `<div style="width:100%; height:100%; display:flex; justify-content:center; align-items:center; flex-direction:column; color:#666;"><div class="spinner" style="margin-bottom:10px;"></div><div>正在製作調課通知單...</div></div>`;
+        
+        google.script.run
+          .withSuccessHandler(function(html) {
+             if(!html || html.includes("❌")) { contentArea.innerHTML = `<div style="color:red;padding:20px;">${html||"列印發生錯誤"}</div>`; return; }
+             contentArea.innerHTML = html;
+             isTeacherMode = false; togglePrintTarget(null); setTimeout(autoFitPreview, 100);
+          })
+          .withFailureHandler(function(err) { contentArea.innerHTML = `<div style="color:red; padding:20px;">錯誤：${err.message}</div>`; })
+          .getPrintContentSwap(serial); 
+      }
+      function closePrintPreview() { document.getElementById('print-modal').style.display = 'none'; document.getElementById('print-content-area').innerHTML = ''; }
+      function autoFitPreview() {
+         const container = document.querySelector('.a4-preview-container'); const content = document.getElementById('print-content-area');
+         if (!container || !content) return;
+         const originalWidth = 1140; const availableWidth = container.clientWidth - 40;
+         let scale = availableWidth / originalWidth; if (scale > 1) scale = 1; 
+         content.style.transform = `scale(${scale})`; content.style.marginBottom = `-${(1 - scale) * 200}px`; 
+      }
+      window.addEventListener('resize', autoFitPreview);
+
+      let isTeacherMode = false;
+      function togglePrintTarget(btnElement) {
+         const labelsLeft = document.querySelectorAll('.dynamic-label-left'); const labelsRight = document.querySelectorAll('.dynamic-label-right');
+         if (labelsLeft.length === 0) return;
+         if (btnElement === undefined) isTeacherMode = !isTeacherMode; else if (btnElement === null) isTeacherMode = false; else isTeacherMode = !isTeacherMode;
+         const footerWrappers = document.querySelectorAll('[id="left-footer-wrapper"]');
+         if (isTeacherMode) {
+             labelsLeft.forEach(el => { el.innerHTML = `<span style="font-size:1.4em; font-weight:bold; color:#000;">[${el.getAttribute('data-teacher')||"原授課"} 留存]</span>`; });
+             labelsRight.forEach(el => { el.innerHTML = `<span style="font-size:1.4em; font-weight:bold; color:#000;">[${el.getAttribute('data-teacher')||"代課師"} 留存]</span>`; });
+             footerWrappers.forEach(w => { w.querySelector('.footer-for-class').style.display='none'; if(w.querySelector('.footer-for-teacher')) w.querySelector('.footer-for-teacher').style.display='block'; });
+             const btn = document.querySelector("#print-modal button[onclick*='togglePrintTarget']"); if(btn) { btn.innerText = "🔄 還原預設"; btn.style.backgroundColor = "#7f8c8d"; }
+         } else {
+             labelsLeft.forEach(el => { el.innerHTML = `[${el.getAttribute('data-title')||"班級"}留存]`; });
+             labelsRight.forEach(el => { el.innerHTML = `[${el.getAttribute('data-title')||"教務處"}留存]`; });
+             footerWrappers.forEach(w => { w.querySelector('.footer-for-class').style.display='block'; if(w.querySelector('.footer-for-teacher')) w.querySelector('.footer-for-teacher').style.display='none'; });
+             const btn = document.querySelector("#print-modal button[onclick*='togglePrintTarget']"); if(btn) { btn.innerText = "🔄 切換對象"; btn.style.backgroundColor = "#f39c12"; }
+         }
+      }
+
+      // ==========================================
+      // ★★★ 課表查詢功能 (JS 直接內嵌) ★★★
+      // ==========================================
+      function viewSchedule(teacherName) {
+        if (!teacherName || teacherName === 'undefined') return;
+        const modal = document.getElementById('schedule-modal');
+        const title = document.getElementById('modal-title-text');
+        const content = document.getElementById('modal-content');
+        title.textContent = `${teacherName} 老師課表`;
+        content.innerHTML = '<div style="text-align:center; padding:30px; color:#666; font-size:1.1em;">⏳ 資料讀取中...</div>';
+        modal.style.display = 'flex';
+        google.script.run.withSuccessHandler(renderScheduleTable).withFailureHandler(err => {
+             content.innerHTML = `<div style="color:#c0392b; text-align:center; padding:20px;">❌ 讀取失敗：${err.message}</div>`;
+        }).getTeacherSchedule(teacherName, new Date().toISOString().slice(0, 10));   // [需求#5][需求#3] 本週課表
+      }
+      function closeModal(event) {
+        const modal = document.getElementById('schedule-modal');
+        if (!event || event.target === modal || event.target.classList.contains('modal-close')) { modal.style.display = 'none'; }
+      }
+      function renderScheduleTable(data) {
+        const content = document.getElementById('modal-content');
+        if (!data || data.length === 0) { content.innerHTML = '<div style="text-align:center; padding:40px; color:#999;">查無此教師的課表資料</div>'; return; }
+        let html = `<table class="schedule-table"><thead><tr><th style="width:10%;">節</th><th style="width:18%;">一</th><th style="width:18%;">二</th><th style="width:18%;">三</th><th style="width:18%;">四</th><th style="width:18%;">五</th></tr></thead><tbody>`;
+        for (let i = 0; i < 4; i++) { if (i < data.length) html += createRow(i + 1, data[i]); }
+        html += `<tr class="lunch-row"><td>午</td><td colspan="5">午 休 時 間</td></tr>`;
+        for (let i = 4; i < 8; i++) { if (i < data.length) html += createRow(i + 1, data[i]); }
+        html += '</tbody></table>';
+        content.innerHTML = html;
+      }
+      function createRow(period, rowData) {
+        let tr = `<tr><td style="font-weight:bold; color:#555;">${period}</td>`;
+        if (!rowData) { for(let k=0; k<5; k++) tr += `<td></td>`; } 
+        else {
+           rowData.forEach(cell => {
+             if (cell && cell.course) {
+               tr += `<td style="background-color:#fff;"><div class="cell-course">${cell.course}</div><div class="cell-class">${cell.className || ''}</div><div class="cell-attr">${cell.attr || ''}</div></td>`;
+             } else { tr += `<td></td>`; }
+           });
+        }
+        tr += '</tr>';
+        return tr;
+      }
+
+    </script>
+    
+    <!-- ===== include: ComponentFloatingBtn ===== -->
+<style>
+  /* --- 浮動按鈕 (維持不變) --- */
+  .floating-toolbar { position: fixed; bottom: 30px; right: 30px; display: flex; flex-direction: column; gap: 15px; z-index: 9999; animation: fadeIn 0.5s; }
+  .float-btn { width: 50px; height: 50px; background-color: #34495e; color: white; border-radius: 50%; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 1.5em; text-decoration: none; transition: all 0.3s ease; position: relative; opacity: 0.9; }
+  .float-btn:hover { background-color: #2c3e50; transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0,0,0,0.4); opacity: 1; }
+  .float-btn.home { background-color: #e67e22; }
+  .float-btn.home:hover { background-color: #d35400; }
+  .float-btn.helper { background-color: #27ae60; } .float-btn.helper:hover { background-color: #2ecc71; }
+  .float-btn::after { content: attr(data-tooltip); position: absolute; right: 60px; background: rgba(0,0,0,0.8); color: white; padding: 5px 10px; border-radius: 4px; font-size: 0.85rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s; font-weight: bold; }
+  .float-btn:hover::after { opacity: 1; }
+  
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); z-index: 10000; display: none; justify-content: center; align-items: center; backdrop-filter: blur(2px); }
+  .modal-content { background: white; width: 95%; max-width: 800px; border-radius: 10px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); position: relative; animation: slideUp 0.3s ease; max-height: 90vh; overflow-y: auto; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .close-modal { position: absolute; top: 10px; right: 15px; font-size: 1.5em; cursor: pointer; color: #999; z-index: 10; } .close-modal:hover { color: #333; }
+  .helper-header { margin-top:0; color:#2c3e50; border-bottom:2px solid #27ae60; padding-bottom:10px; margin-bottom: 15px; }
+
+  /* 調課表格樣式 */
+  .helper-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 10px; }
+  .helper-table th { background-color: #2c3e50; color: white; font-size: 0.9em; padding: 8px 4px; }
+  .helper-table td { border: 1px solid #ddd; height: 60px; text-align: center; vertical-align: middle; padding: 2px; font-size: 0.85em; position: relative; }
+  .period-col { width: 40px; background-color: #ecf0f1; font-weight: bold; color: #2c3e50; }
+  .cell-active { background-color: #e8f8f5; cursor: pointer; border: 2px solid #2ecc71 !important; transition: 0.2s; } .cell-active:hover { background-color: #d1f2eb; transform: scale(1.02); box-shadow: 0 2px 8px rgba(46, 204, 113, 0.3); z-index: 5; }
+  .cell-empty { background-color: #f9f9f9; color: #ccc; cursor: default; }
+  .cell-teacher { font-weight: bold; color: #2c3e50; font-size: 1.1em; display: block; }
+  .cell-subject { font-size: 0.9em; color: #16a085; background: rgba(255,255,255,0.8); border-radius: 4px; padding: 1px 4px; display: inline-block; margin-top: 2px; }
+  .cell-tip { font-size: 0.75em; color: #27ae60; margin-top: 2px; display: block; }
+
+  /* ★★★ 新增：代課方塊清單樣式 ★★★ */
+  .sub-group-title { font-weight: bold; margin: 15px 0 8px 0; color: #555; padding-bottom: 5px; border-bottom: 1px solid #eee; display: flex; align-items: center; }
+  
+  /* 容器：橫向排列，自動換行 */
+  .sub-grid-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px; /* 方塊間距 */
+  }
+
+  /* 小方塊按鈕基本樣式 */
+  .sub-block-btn {
+    padding: 8px 12px;
+    border-radius: 5px;
+    font-size: 0.95em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    text-align: center;
+    min-width: 70px; /* 最小寬度，確保名字不被擠壓 */
+  }
+  
+  .sub-block-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+  }
+
+  /* 樣式 1: 同科 (紅/粉色系) */
+  .p1-block { background-color: #fff5f5; border-color: #ffcccc; color: #c0392b; }
+  .p1-block:hover { background-color: #ffe0e0; border-color: #ffb3b3; }
+
+  /* 樣式 2: 同班 (藍色系) */
+  .p2-block { background-color: #f0f8ff; border-color: #b3d9ff; color: #2980b9; }
+  .p2-block:hover { background-color: #e6f2ff; border-color: #99ccff; }
+
+  /* 樣式 3: 其他 (灰色系) */
+  .p3-block { background-color: #f9f9f9; border-color: #eee; color: #7f8c8d; }
+  .p3-block:hover { background-color: #eee; border-color: #ddd; color: #555; }
+
+  /* 展開按鈕 */
+  .btn-toggle-others { width: 100%; padding: 10px; background: #ecf0f1; border: none; color: #7f8c8d; cursor: pointer; margin-top: 15px; border-radius: 5px; font-weight: bold; } 
+  .btn-toggle-others:hover { background: #bdc3c7; color: white; }
+
+</style>
+
+<div class="floating-toolbar">
+  <button class="float-btn helper" onclick="checkAndOpenHelper()" data-tooltip="智慧找人">🤝</button>
+  <button class="float-btn" onclick="scrollToTop()" data-tooltip="回頂端">⬆️</button>
+  <a id="float-home-link" href="#" class="float-btn home" data-tooltip="回首頁">🏠</a>
+</div>
+
+<div id="helper-modal" class="modal-overlay">
+  <div class="modal-content">
+    <span class="close-modal" onclick="closeHelperModal()">&times;</span>
+    <h3 id="helper-title" class="helper-header">🤝 智慧小幫手</h3>
+    <div id="helper-status" style="margin-bottom: 10px; font-size: 0.95em; color: #555;">初始化中...</div>
+    <div id="helper-content-wrapper"></div>
+    <div id="helper-loading" style="display:none; text-align:center; padding: 50px; color:#999;">
+      <div style="font-size:2em; margin-bottom:10px;">⏳</div>
+      <div id="loading-text">正在掃描全校課表...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===========================================
+  // 設定區
+  // ===========================================
+  const SUB_CONFIG = {
+      dateInputId:   'date',       
+      periodInputId: 'period',     
+      subjectInputId:'course',     
+      classInputId:  'className',  
+      targetInputId: 'subTeacher'  
+  };
+
+  window.addEventListener('load', function() {
+    const existingBackBtn = document.querySelector('.btn-back');
+    const floatHomeLink = document.getElementById('float-home-link');
+    if (existingBackBtn && floatHomeLink) floatHomeLink.href = existingBackBtn.href;
+  });
+  function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+  // 核心入口：智慧判斷現在是哪一頁
+  function checkAndOpenHelper() {
+    // 抓取頁面標題來判斷
+    const titleEl = document.querySelector('h1');
+    const titleText = titleEl ? titleEl.textContent : "";
+
+    // === 情境 A：代課頁面 ===
+    if (titleText.includes("代課")) {
+        // 檢查是否已選課
+        if (typeof selectionA === 'undefined' || !selectionA) {
+            alert("💡 請先在課表上點選一堂「您想要請假」的課程！");
+            // 視覺提示
+            const el = document.getElementById('container-A');
+            if(el) {
+                el.style.transition = "box-shadow 0.3s";
+                el.style.boxShadow = "0 0 15px rgba(231, 76, 60, 0.6)";
+                setTimeout(() => el.style.boxShadow = "", 500);
+            }
+            return;
+        }
+        // 執行代課小幫手 (原本的函式)
+        openSubHelper();
+    } 
+    
+    // === 情境 B：調課頁面 ===
+    else if (titleText.includes("調課")) {
+        // ★ 關鍵：呼叫我們在調課頁面寫的新函式 (包含三角/雙向判斷)
+        if (typeof handleSmartSearchClick === 'function') {
+            handleSmartSearchClick();
+        } else {
+            // 防呆：萬一函式沒載入，用舊方法
+            if (typeof selectionA === 'undefined' || !selectionA) {
+                 alert("請先選擇一堂您要調出的課程 (左側)！");
+                 return;
+            }
+            openSwapHelper();
+        }
+    } 
+    
+    // === 情境 C：其他 ===
+    else {
+        alert("無法辨識目前頁面功能 (請確認標題包含 '代課' 或 '調課')");
+    }
+  }
+
+  function highlightElement(id) {
+     const el = document.getElementById(id);
+     if(el) {
+         el.style.transition = "box-shadow 0.3s";
+         el.style.boxShadow = "0 0 15px rgba(231, 76, 60, 0.6)";
+         setTimeout(() => el.style.boxShadow = "", 500);
+     }
+  }
+  function openHelperModal() { document.getElementById('helper-modal').style.display = 'flex'; }
+  function closeHelperModal() { document.getElementById('helper-modal').style.display = 'none'; }
+  document.getElementById('helper-modal').addEventListener('click', function(e) { if (e.target === this) closeHelperModal(); });
+
+  // --- 調課邏輯 ---
+  function openSwapHelper() {
+    openHelperModal();
+    document.getElementById('helper-title').textContent = "🤝 調課智慧媒合";
+    const dayMap = ['一','二','三','四','五'];
+    document.getElementById('helper-status').innerHTML = `針對 <strong>週${dayMap[selectionA.day]} 第${selectionA.period+1}節</strong>，系統建議：`;
+    runSwapSearch();
+  }
+  function runSwapSearch() {
+    const myName = document.getElementById('input-A').value;
+    const wrapper = document.getElementById('helper-content-wrapper');
+    const loading = document.getElementById('helper-loading');
+    wrapper.style.display = 'none'; loading.style.display = 'block';
+    document.getElementById('loading-text').textContent = "正在尋找可交換時段...";
+    google.script.run.withSuccessHandler(renderSwapTable).withFailureHandler(err => {
+       loading.style.display = 'none'; wrapper.innerHTML = "錯誤：" + err.message; wrapper.style.display = 'block';
+    }).findSwapSuggestions(myName, selectionA.day + 1, selectionA.period + 1, (document.getElementById('date-A') || {}).value || '');
+  }
+  function renderSwapTable(res) {
+    const wrapper = document.getElementById('helper-content-wrapper');
+    document.getElementById('helper-loading').style.display = 'none';
+    wrapper.style.display = 'block';
+    if (!res.success || !res.results || res.results.length === 0) {
+       wrapper.innerHTML = `<div style="padding:20px;text-align:center;color:#7f8c8d;">找不到交換對象</div>`; return;
+    }
+    let map = {}; res.results.forEach(it => map[`${it.swapDay}-${it.swapPeriod}`] = it);
+    let html = `<table class="helper-table"><thead><tr><th class="period-col">節</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th></tr></thead><tbody>`;
+    for (let p=1; p<=8; p++) {
+        html += `<tr><td class="period-col">${p}</td>`;
+        for (let d=1; d<=5; d++) {
+            const it = map[`${d}-${p}`];
+            if (it) html += `<td class="cell-active" onclick="applyToInputB('${it.name}')"><span class="cell-teacher">${it.name}</span><span class="cell-subject">${it.subject}</span><span class="cell-tip">點擊填入</span></td>`;
+            else html += `<td class="cell-empty">-</td>`;
+        }
+        html += `</tr>`;
+        if (p===4) html += `<tr style="background:#dff9fb;font-weight:bold;color:#535c68;"><td class="period-col">午</td><td colspan="5" align="center">午 休</td></tr>`;
+    }
+    html += `</tbody></table>`;
+    wrapper.innerHTML = html;
+  }
+
+  // --- 代課邏輯 ---
+  function openSubHelper() {
+    openHelperModal();
+    document.getElementById('helper-title').textContent = "🕵️ 代課智慧找人";
+    
+    // 使用 selectionA 變數
+    const s = selectionA;
+    const dayMap = ['一','二','三','四','五'];
+    document.getElementById('helper-status').innerHTML = `正在為 <strong>${s.dateString} 週${dayMap[s.day]} 第${s.period+1}節</strong> (${s.course}) 尋找代課...`;
+    
+    runSubSearch(s.day + 1, s.period + 1, s.course, s.className);
+  }
+
+  function runSubSearch(day, period, subject, cls) {
+    const wrapper = document.getElementById('helper-content-wrapper');
+    const loading = document.getElementById('helper-loading');
+    wrapper.style.display = 'none'; loading.style.display = 'block';
+    document.getElementById('loading-text').textContent = "正在篩選空堂名單...";
+    
+    google.script.run.withSuccessHandler(renderSubList).withFailureHandler(err => {
+         loading.style.display = 'none'; wrapper.innerHTML = "錯誤：" + err.message; wrapper.style.display = 'block';
+    }).findSubstituteCandidates(day, parseInt(period), subject, cls);
+  }
+
+  // ★★★ 修改處：改成小方塊渲染 ★★★
+  function renderSubList(res) {
+    const wrapper = document.getElementById('helper-content-wrapper');
+    document.getElementById('helper-loading').style.display = 'none';
+    wrapper.style.display = 'block';
+    if (!res.success) { wrapper.innerHTML = `<div style="padding:10px;color:red;">${res.message}</div>`; return; }
+    
+    const { priority1: p1, priority2: p2, priority3: p3 } = res.results;
+    if (p1.length===0 && p2.length===0 && p3.length===0) {
+        wrapper.innerHTML = `<div style="padding:20px;text-align:center;color:#999;">該時段全校都有課，無人可代。</div>`; return;
+    }
+
+    let html = "";
+
+    // 輔助函式：產生方塊區塊
+    // title: 標題, color: 顏色, list: 名單陣列, styleClass: 方塊樣式
+    const generateGridSection = (title, color, list, styleClass) => {
+        if(list.length === 0) return "";
+        let s = `<div class="sub-group-title" style="color:${color}; border-left-color:${color};">${title}</div>`;
+        s += `<div class="sub-grid-container">`;
+        list.forEach(t => {
+            // 方塊只顯示名字
+            s += `<div class="sub-block-btn ${styleClass}" onclick="applyToInputB('${t.name}')">${t.name}</div>`;
+        });
+        s += `</div>`;
+        return s;
+    };
+
+    // 1. 同科推薦 (紅色系)
+    html += generateGridSection("🔥 同科推薦", "#e74c3c", p1, "p1-block");
+
+    // 2. 同班任課 (藍色系)
+    html += generateGridSection("📘 同班任課", "#3498db", p2, "p2-block");
+
+    // 3. 其他空堂 (灰色系 - 預設摺疊)
+    if (p3.length > 0) {
+        html += `<div class="sub-group-title" style="color:#95a5a6; border-left-color:#95a5a6; margin-top:20px;">📋 其他空堂 (${p3.length}人)</div>`;
+        html += `<button class="btn-toggle-others" onclick="document.getElementById('p3-grid').style.display='flex';this.style.display='none';">展開顯示其他老師 ▼</button>`;
+        
+        // 隱藏的 grid
+        html += `<div id="p3-grid" class="sub-grid-container" style="display:none; margin-top:10px;">`;
+        p3.forEach(t => {
+            html += `<div class="sub-block-btn p3-block" onclick="applyToInputB('${t.name}')">${t.name}</div>`;
+        });
+        html += `</div>`;
+    }
+
+    wrapper.innerHTML = html;
+  }
+
+  // 統一使用此函式填入
+  function applyToInputB(name) {
+    closeHelperModal();
+    // 嘗試尋找代課頁面或調課頁面的輸入框 (通常都是 input-B)
+    const target = document.getElementById('input-B') || document.getElementById('subTeacher'); 
+    
+    if (target) {
+        target.value = name;
+        target.dispatchEvent(new Event('input'));
+        
+        // 如果是代課頁面，且有定義 searchSchedule，可以順便查他的課表
+        // 注意：代課頁面的 searchSchedule 需要參數 'B'
+        if(typeof searchSchedule === 'function') {
+            searchSchedule('B');
+        }
+    } else { 
+        alert("找不到填寫欄位 (input-B 或 subTeacher)"); 
+    }
+  }
+</script>
+<!-- ===== /include: ComponentFloatingBtn ===== -->
+  </body>
+</html>

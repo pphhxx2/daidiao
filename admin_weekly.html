@@ -1,0 +1,51 @@
+<!-- 自動產生（tools/build.py）自 tools/pages/admin_weekly.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>週合併代課通知</title>
+    <!-- 注入：API 層（正式版設定 DAIDIAO_API_URL 後 mock 不會被使用）+ 前端商業邏輯 + 共用畫面功能 -->
+    <script src="js/config.js"></script>
+    <script src="mock/gas-shim.js"></script>
+    <script src="mock/seed-data.js"></script>
+    <script src="mock/gas-bundle.js"></script>
+    <script src="mock/mock-backend.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/logic/shared.gen.js"></script>
+    <script src="js/logic/store.js"></script>
+    <script src="js/logic/templates.js"></script>
+    <script src="js/logic/app.js"></script>
+    <script src="js/gas-compat.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/standalone-bar.js"></script>
+    <link rel="stylesheet" href="css/glass-theme.css">
+    <script src="js/theme.js"></script>
+
+<link rel="stylesheet" href="css/admin-extra.css">
+<style>@media print{.no-print,#sa-bar,#dd-admin-links{display:none!important} body{padding:0;background:#fff}}</style>
+</head><body><div class="wrap">
+<div class="no-print">
+<a class="back" href="index.html">← 回首頁</a>
+<h1>📅 週合併代課通知（管理員）</h1>
+<div class="sub">把同一週、同一位代課教師已通過的代課（可跨多張單、多位原授課教師）合併成一張通知單、一封信；信件下方會附上代課老師自己的留存聯圖檔（不附 PDF）。</div>
+<div class="card"><div class="row">該週任一天：<input type="date" id="d"><button onclick="load()">列出</button><span id="msg" class="msg"></span></div></div>
+<div class="card"><div id="groups" class="sub">請選擇日期</div></div>
+</div>
+<div id="print"></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id), esc = DaidiaoUI.esc;
+$('d').value = new Date().toISOString().slice(0, 10);
+function msg(t, ok) { $('msg').className = 'msg ' + (ok ? 'ok' : 'err'); $('msg').textContent = t; }
+function load() {
+  google.script.run.withSuccessHandler(r => {
+    $('groups').innerHTML = `<div>週一：${esc(r.monday)}</div>` + (r.groups.length ? `<table><tr><th>代課教師</th><th>節數</th><th>原授課</th><th>單號</th><th></th></tr>` + r.groups.map(g =>
+      `<tr><td><b>${esc(g.subTeacher)}</b></td><td>${g.items.length}</td><td>${esc(g.origTeachers.join('、'))}</td><td>${esc(g.serials.join('、'))}</td>
+       <td><button class="gray" onclick="pv('${esc(g.subTeacher)}')">預覽/列印</button> <button onclick="send('${esc(g.subTeacher)}')">寄合併通知</button></td></tr>`).join('') + '</table>' : '<div>這一週沒有已通過的代課</div>');
+  }).withFailureHandler(e => msg(e.message)).getWeeklySubGroups($('d').value);
+}
+function pv(t) { google.script.run.withSuccessHandler(h => { $('print').innerHTML = '<div class="no-print" style="margin:10px 0"><button onclick="window.print()">🖨 列印</button></div>' + PRINT_STYLE_HTML_ + h; }).withFailureHandler(e => msg(e.message)).getWeeklySubPrint($('d').value, t); }
+function send(t) { google.script.run.withSuccessHandler(r => msg(r.message, r.success)).withFailureHandler(e => msg(e.message)).sendWeeklySubEmail($('d').value, t); }
+load();
+</script></body></html>

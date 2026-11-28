@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>人員管理</title>
+    <!-- 注入：API 層（正式版設定 DAIDIAO_API_URL 後 mock 不會被使用）+ 前端商業邏輯 + 共用畫面功能 -->
+    <script src="js/config.js"></script>
+    <script src="mock/gas-shim.js"></script>
+    <script src="mock/seed-data.js"></script>
+    <script src="mock/gas-bundle.js"></script>
+    <script src="mock/mock-backend.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/logic/shared.gen.js"></script>
+    <script src="js/logic/store.js"></script>
+    <script src="js/logic/templates.js"></script>
+    <script src="js/logic/app.js"></script>
+    <script src="js/gas-compat.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/standalone-bar.js"></script>
+    <script src="js/xlsx-lite.js"></script>
+    <link rel="stylesheet" href="css/glass-theme.css">
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="css/admin-extra.css">
+    <style>
+      .wrap { max-width: 1180px !important; }
+      .u-list-tbl th, .u-list-tbl td { white-space: nowrap; vertical-align: middle; }
+      .u-role-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+      .u-tab { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border, #d0d7de); background: #fff; color: #374151; font-size: 13px; font-weight: 600; cursor: pointer; }
+      .u-tab.active { background: #1e40af; color: #fff; border-color: #1e40af; }
+      .u-preview { margin: 10px 0 12px; padding: 14px 18px; border-radius: 10px; background: #f8fafc; border: 1px dashed #cbd5e1; text-align: center; color: #475569; line-height: 1.75; font-size: 14px; }
+      .u-preview strong { color: #0f172a; }
+      .u-preview a { color: #1d4ed8; text-decoration: underline; }
+      .u-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+      .u-badge.super { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+      .u-badge.admin { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+      .u-badge.teacher { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+      .u-badge.contact { background: #dcfce7; color: #166534; border: 1px solid #86efac; margin-left: 4px; }
+      .u-badge.me { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; margin-left: 4px; }
+      .u-badge.not-imp { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; margin-left: 4px; }
+      .u-pc-wrap { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; }
+      .u-pc { padding: 2px 6px; border-radius: 5px; background: #f1f5f9; color: #334155; font-weight: 600; }
+      .u-pc.zero { opacity: .45; font-weight: 400; }
+      .u-pc.over { background: #fef3c7; color: #92400e; }
+      .u-pc.actual { background: #dcfce7; color: #166534; }
+      .u-pc.tutor { background: #e0e7ff; color: #3730a3; }
+      .u-inline-edit-row td { background: #f8fafc !important; padding: 0 !important; border-top: none !important; }
+      .u-inline-panel { margin: 4px 10px 12px; padding: 14px 16px; border-radius: 10px; background: #fff; border: 2px solid #93c5fd; box-shadow: 0 6px 18px rgba(30, 64, 175, 0.08); }
+      .u-inline-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 14px; color: #1e3a8a; }
+      .u-tt-box { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #cbd5e1; }
+      .u-tt-hd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+      .u-tt-editor { display: none; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 8px; background: #eff6ff; border: 1px solid #93c5fd; margin-bottom: 10px; font-size: 13px; }
+      .u-tt-editor.open { display: flex; }
+      .u-tt-editor input, .u-tt-editor select { padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: #fff; }
+      .u-tt-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+      .u-tt-tbl th { background: #1e293b; color: #fff; padding: 6px 4px; text-align: center; font-weight: 600; }
+      .u-tt-tbl td { border: 1px solid #e2e8f0; padding: 4px; text-align: center; vertical-align: middle; height: 42px; }
+      .u-tt-tbl td.u-tt-p { background: #f8fafc; font-weight: 700; color: #475569; width: 42px; }
+      .u-tt-cell { cursor: pointer; transition: background .12s; }
+      .u-tt-cell:hover { background: #eff6ff; }
+      .u-tt-cell.active { outline: 2px solid #2563eb; background: #dbeafe; }
+      .u-tt-cell.dirty { background: #fefce8; }
+      .u-tt-lunch td { background: #ecfeff; color: #0e7490; font-weight: 600; height: 22px; padding: 2px; font-size: 11px; }
+      .u-tt-course { font-weight: 600; color: #0f172a; line-height: 1.2; }
+      .u-tt-meta { display: inline-flex; gap: 3px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+      .u-tt-cls { font-size: 11px; padding: 0 5px; border-radius: 999px; background: #e0f2fe; color: #0369a1; }
+      .u-tt-attr { font-size: 10px; padding: 0 5px; border-radius: 999px; background: #fef3c7; color: #92400e; }
+      .u-tt-empty { color: #cbd5e1; font-size: 14px; }
+      .u-tab.warn { border-color: #fdba74; color: #c2410c; background: #fff7ed; }
+      .u-tab.warn.active { background: #ea580c; color: #fff; border-color: #ea580c; }
+      .u-subj { font-size: 11px; color: #64748b; margin-left: 4px; }
+      .u-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 10px; }
+      .u-form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 10px; align-items: start; }
+      @media (max-width: 820px) { .u-form-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 560px) { .u-form-grid-3 { grid-template-columns: 1fr; } }
+      .u-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+      .u-field label { font-size: 13px; font-weight: 600; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .u-field input, .u-field select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; background: #fff; height: 38px; }
+      .u-actions { display: inline-flex; flex-wrap: nowrap; gap: 6px; align-items: center; white-space: nowrap; }
+      .u-actions button { padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+      .u-role-sel { padding: 4px 8px; border-radius: 6px; font-size: 13px; border: 1px solid #cbd5e1; font-weight: 600; min-width: 138px; }
+      .u-role-sel.super { background: #fffbeb; color: #92400e; border-color: #fcd34d; }
+      .u-role-sel.admin { background: #eff6ff; color: #1e40af; border-color: #93c5fd; }
+      .u-role-sel.teacher { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
+      .u-banner { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; line-height: 1.5; }
+      .u-banner.super { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+      .u-banner.admin { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+      .u-editing-bar { background: #fef9c3; border: 1px solid #fde047; padding: 8px 12px; border-radius: 8px; margin-top: 10px; font-size: 13px; color: #854d0e; display: none; justify-content: space-between; align-items: center; }
+      .imp-box { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+      .imp-summary { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: 13px; line-height: 1.6; display: none; }
+      .imp-modal-mask { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 99990; display: none; align-items: center; justify-content: center; padding: 16px; }
+      .imp-modal-mask.open { display: flex; }
+      .imp-modal { background: #fff; border-radius: 14px; max-width: 900px; width: 100%; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.25); overflow: hidden; }
+      .imp-modal-hd { padding: 14px 18px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc; }
+      .imp-modal-bd { padding: 14px 18px; overflow-y: auto; flex: 1; }
+      .imp-modal-ft { padding: 12px 18px; border-top: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #f8fafc; }
+      .imp-tbl input[type="text"] { padding: 4px 7px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 13px; width: 100%; box-sizing: border-box; }
+    </style>
+</head><body><div class="wrap">
+<a class="back" href="index.html">← 回首頁</a>
+<h1>👥 人員管理（管理員）</h1>
+<div class="sub">管理全校教師基本資料、系統權限身分（系統管理員／一般管理員／教師）與首頁下方顯示的調代課務承辦人。</div>
+
+<div id="perm-banner" class="u-banner admin" style="display:none"></div>
+
+<!-- 0. 匯入教師課表 (.xlsm / .xlsx) -->
+<div class="card" style="margin-bottom:16px">
+  <b>📥 匯入全校教師課表（支援「自動輸出資料.xlsm」／「.xlsx」）</b>
+  <div class="sub" style="margin-top:4px">自動讀取「教師大表」各節課表與「教師總表」職稱；若發現尚未加入人員管理的教師，會跳出列表讓您勾選是否一併加入人員管理。</div>
+  <div class="imp-box">
+    <input type="file" id="tt-file" accept=".xlsm,.xlsx" onchange="onPickTtFile()" style="max-width:320px">
+    <button class="green" type="button" id="imp-parse-btn" onclick="parseAndPreviewTt()">📤 解析並預覽匯入</button>
+    <button class="gray" type="button" onclick="openEmailModal()" style="margin-left:auto">📧 快速匯入教師 Email（複製貼上）</button>
+    <span id="imp-msg" class="msg"></span>
+  </div>
+  <div id="imp-summary" class="imp-summary"></div>
+</div>
+
+<!-- 1. 承辦人設定（首頁與通知信底部聯絡人） -->
+<div class="card">
+  <b>📞 首頁與通知信顯示之「調代課務承辦人」</b>
+  <div class="u-preview" id="contact-preview">
+    若有任何疑問，請聯繫調代課務承辦人或教學組。<br>
+    <strong id="pv-name">—</strong> (分機：<span id="pv-ext">—</span>)<br>
+    Email：<a id="pv-email" href="#">—</a>
+  </div>
+  <div class="u-form-grid">
+    <div class="u-field">
+      <label>從現有人員快速選取</label>
+      <select id="c-pick" onchange="onPickContact()">
+        <option value="">（手動輸入或於下方人員 ✏️ 編輯中設定）</option>
+      </select>
+    </div>
+    <div class="u-field">
+      <label>承辦人姓名 *</label>
+      <input id="c-name" placeholder="例：黃世豪" oninput="updateContactPreview()">
+    </div>
+    <div class="u-field">
+      <label>聯絡分機</label>
+      <input id="c-ext" placeholder="例：210" oninput="updateContactPreview()">
+    </div>
+    <div class="u-field">
+      <label>聯絡 Email</label>
+      <input id="c-email" placeholder="例：demo301@pjhs.tyc.edu.tw" oninput="updateContactPreview()">
+    </div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="green" onclick="saveContact()">💾 儲存承辦人設定</button>
+    <span id="c-msg" class="msg"></span>
+  </div>
+</div>
+
+<!-- 2. 新增 / 編輯人員 -->
+<div class="card" style="margin-top:16px" id="edit-card">
+  <b id="form-title">➕ 新增教師／人員資料</b>
+  <div id="editing-bar" class="u-editing-bar">
+    <span>目前正在編輯：<strong id="editing-who"></strong></span>
+    <button class="gray" type="button" onclick="resetForm()">取消編輯</button>
+  </div>
+  <div class="u-form-grid-3">
+    <div class="u-field">
+      <label>教師姓名 *</label>
+      <input id="u-name" placeholder="例：王小明">
+    </div>
+    <div class="u-field">
+      <label>學校 Email（登入帳號／收信信箱）</label>
+      <input id="u-email" placeholder="例：wang@pjhs.tyc.edu.tw">
+    </div>
+    <div class="u-field">
+      <label>系統身分權限</label>
+      <select id="u-role">
+        <option value="teacher">👤 教師（一般教師）</option>
+        <option value="admin">🛡️ 一般管理員（可進入審核管理）</option>
+        <option value="super_admin">👑 系統管理員（最高權限）</option>
+      </select>
+    </div>
+    <div class="u-field">
+      <label>教師代碼（選填，智慧找人科目分類）</label>
+      <div style="display:flex;gap:6px">
+        <input id="u-code" placeholder="例：A01" style="flex:1;min-width:70px">
+        <select id="u-subj-pick" onchange="applySubjHint()" style="width:140px;flex-shrink:0" title="快速填入代碼前綴">
+          <option value="">科目代碼提示</option>
+        </select>
+      </div>
+    </div>
+    <div class="u-field">
+      <label>職稱／身分別</label>
+      <input id="u-title" list="title-list" placeholder="例：專任、兼課、101導師">
+      <datalist id="title-list">
+        <option value="專任"><option value="兼課"><option value="代理">
+        <option value="導師"><option value="教學組長"><option value="教務主任"><option value="輔導教師">
+      </datalist>
+    </div>
+    <div class="u-field">
+      <label>課表建檔</label>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:400;height:38px;cursor:pointer;white-space:normal">
+        <input type="checkbox" id="u-in-tt" checked style="width:auto;height:auto"> 列入「教師課表」選單（純系統帳號可取消）
+      </label>
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px;gap:10px;flex-wrap:wrap;align-items:center">
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+      <input type="checkbox" id="u-set-contact" onchange="toggleUserContactExt()" style="width:auto;height:auto"> ⭐ 設為首頁調代課務承辦人
+    </label>
+    <span id="u-contact-ext-wrap" style="display:none;align-items:center;gap:6px;font-size:13px">
+      聯絡分機：<input id="u-contact-ext" placeholder="例：210" style="width:90px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px">
+    </span>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="green" id="u-submit-btn" onclick="saveUser()">➕ 新增人員</button>
+    <button class="gray" id="u-cancel-btn" onclick="resetForm()" style="display:none">取消編輯</button>
+    <span id="u-msg" class="msg"></span>
+  </div>
+</div>
+
+<!-- 3. 全校人員與權限清單 -->
+<div class="card" style="margin-top:16px">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+    <div>
+      <b>📋 全校人員與權限清單（共 <span id="u-total">0</span> 人）</b>
+      <span style="font-size:12px;color:#64748b;margin-left:8px">⭐ 表示首頁調代課務承辦人</span>
+    </div>
+    <input id="u-search" placeholder="🔍 搜尋姓名、代碼、Email、職稱…" oninput="renderTable()" style="width:240px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px">
+  </div>
+  <div class="u-role-bar">
+    <button class="u-tab active" data-filter="all" onclick="setFilter('all', this)">全部 (<span id="cnt-all">0</span>)</button>
+    <button class="u-tab" data-filter="super_admin" onclick="setFilter('super_admin', this)">👑 系統管理員 (<span id="cnt-super">0</span>)</button>
+    <button class="u-tab" data-filter="admin" onclick="setFilter('admin', this)">🛡️ 一般管理員 (<span id="cnt-admin">0</span>)</button>
+    <button class="u-tab" data-filter="teacher" onclick="setFilter('teacher', this)">👤 教師 (<span id="cnt-teacher">0</span>)</button>
+    <button class="u-tab warn" id="tab-not-imp" data-filter="not_imported" onclick="setFilter('not_imported', this)" style="display:none">⚠️ 未在匯入名單 (<span id="cnt-not-imp">0</span>)</button>
+    <button class="gray" id="btn-clr-imp-mark" type="button" onclick="clearImportMark()" style="display:none;font-size:12px;padding:4px 9px" title="清除「未在匯入名單」標記">✕ 清除匯入標記</button>
+    <span id="u-batch-bar" style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">
+      <button class="green" id="u-batch-code-btn" type="button" onclick="openBatchCodeModal()" disabled>🏷️ 批次設定代碼 (<span id="u-sel-cnt-code">0</span>)</button>
+      <button class="red" id="u-batch-del-btn" type="button" onclick="deleteSelectedUsers()" disabled style="display:none">🗑️ 批次刪除 (<span id="u-sel-cnt">0</span>)</button>
+      <button class="gray" id="u-batch-clr-btn" type="button" onclick="clearSelectedUsers()" style="display:none">取消全選</button>
+    </span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="u-list-tbl">
+      <thead>
+        <tr>
+          <th class="u-chk-col" style="width:40px;text-align:center"><input type="checkbox" id="u-chk-all" onchange="toggleAllFilteredUsers(this.checked)" title="全選／取消全選目前顯示的人員"></th>
+          <th>代碼</th>
+          <th>姓名</th>
+          <th>職稱</th>
+          <th style="text-align:center;width:44px" title="基本鐘點堂數">基</th>
+          <th style="text-align:center;width:44px" title="超鐘點／兼課堂數">超</th>
+          <th style="text-align:center;width:44px" title="實支堂數">實</th>
+          <th style="text-align:center;width:44px" title="輔導課堂數">輔</th>
+          <th>Email（登入帳號）</th>
+          <th>系統身分</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="u-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 4. 科目代碼分類設定（智慧找人與代碼分類用） -->
+<div class="card" style="margin-top:16px">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px">
+    <b>🏷️ 科目代碼分類設定（智慧找人優先同科篩選用）</b>
+    <button class="gray" type="button" onclick="resetSubjCodes()">↺ 恢復預設值</button>
+  </div>
+  <div class="sub" style="margin-bottom:10px">「智慧找人」會依課程名稱關鍵字比對代碼前綴（例如 <code>A</code> 配對 A01、A02 等國文科教師）；預設已載入全校分類，您可自由新增、修改或刪除。</div>
+  <div class="u-form-grid" style="margin-bottom:10px">
+    <div class="u-field">
+      <label>代碼前綴 *</label>
+      <input id="sc-prefix" placeholder="例：A、B、C">
+    </div>
+    <div class="u-field">
+      <label>科目名稱 *</label>
+      <input id="sc-label" placeholder="例：國文、資訊">
+    </div>
+    <div class="u-field" style="grid-column: span 2">
+      <label>課程名稱比對關鍵字（以頓號或逗號分隔；留空則使用科目名稱）</label>
+      <input id="sc-kws" placeholder="例：國語文、國文">
+    </div>
+  </div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="green" id="sc-submit-btn" type="button" onclick="saveSubjRule()">➕ 新增科目分類</button>
+    <button class="gray" id="sc-cancel-btn" type="button" onclick="resetSubjForm()" style="display:none">取消編輯</button>
+    <span id="sc-msg" class="msg"></span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="u-list-tbl">
+      <thead>
+        <tr>
+          <th style="width:110px">代碼前綴</th>
+          <th style="width:140px">科目名稱</th>
+          <th>課程比對關鍵字</th>
+          <th style="width:150px">操作</th>
+        </tr>
+      </thead>
+      <tbody id="sc-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+</div>
+
+<!-- 未建檔教師勾選通知 Modal -->
+<div id="imp-modal" class="imp-modal-mask">
+  <div class="imp-modal">
+    <div class="imp-modal-hd">
+      <div>
+        <b style="font-size:16px">🔔 發現 <span id="imp-miss-cnt">0</span> 位尚未加入「人員管理」的教師</b>
+        <div style="font-size:12px;color:#64748b;margin-top:2px">請勾選要加入人員管理（並同步匯入課表）的老師；未勾選的老師本次將略過不匯入。</div>
+      </div>
+      <button class="gray" type="button" onclick="closeImportModal()">✕</button>
+    </div>
+    <div class="imp-modal-bd">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <button class="gray" type="button" onclick="toggleAllMissing(true)">☑ 全部勾選</button>
+          <button class="gray" type="button" onclick="toggleAllMissing(false)">☐ 全部取消</button>
+          <button class="gray" type="button" onclick="fillSuggestedCodes()" title="依主要科目自動產生建議代碼">🏷️ 自動填入建議代碼</button>
+        </div>
+        <input id="imp-search" placeholder="🔍 過濾姓名、職稱、科目…" oninput="renderMissingRows()" style="padding:5px 9px;border:1px solid #cbd5e1;border-radius:6px;width:210px">
+      </div>
+      <table class="imp-tbl">
+        <thead>
+          <tr>
+            <th style="width:52px;text-align:center">加入</th>
+            <th style="width:100px">姓名</th>
+            <th style="width:130px">職稱</th>
+            <th style="width:140px">週節數 / 主科</th>
+            <th style="width:95px">代碼（選填）</th>
+            <th>學校 Email（選填）</th>
+          </tr>
+        </thead>
+        <tbody id="imp-miss-tbody"></tbody>
+      </table>
+    </div>
+    <div class="imp-modal-ft">
+      <div style="font-size:13px;color:#334155">
+        將更新 <b id="imp-ex-cnt">0</b> 位現有教師課表 ＋ 新增 <b id="imp-add-cnt">0</b> 位教師至人員管理
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="gray" type="button" onclick="closeImportModal()">取消</button>
+        <button class="green" type="button" id="imp-confirm-btn" onclick="confirmTimetableImport()">✅ 確認匯入</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 批次設定教師代碼 Modal -->
+<div id="code-modal" class="imp-modal-mask">
+  <div class="imp-modal" style="max-width:680px">
+    <div class="imp-modal-hd">
+      <div>
+        <b style="font-size:16px">🏷️ 批次設定教師代碼（已勾選 <span id="cm-cnt">0</span> 人）</b>
+        <div style="font-size:12px;color:#64748b;margin-top:2px">選擇科目類型與起始序號後，將自動依序編排（避開未選人員已使用的代碼），您也可於下方微調。</div>
+      </div>
+      <button class="gray" type="button" onclick="closeBatchCodeModal()">✕</button>
+    </div>
+    <div class="imp-modal-bd">
+      <div class="u-form-grid-3" style="margin-top:0;margin-bottom:12px">
+        <div class="u-field">
+          <label>科目類型（代碼前綴）</label>
+          <select id="cm-subj" onchange="onBatchSubjChange()"></select>
+        </div>
+        <div class="u-field" id="cm-custom-wrap" style="display:none">
+          <label>自訂前綴（英文/數字）</label>
+          <input id="cm-custom-pre" placeholder="例：AB" oninput="recalcBatchCodes()">
+        </div>
+        <div class="u-field">
+          <label>編號方式</label>
+          <select id="cm-mode" onchange="onBatchModeChange()">
+            <option value="next">自動接續可用序號（01 起）</option>
+            <option value="start">指定起始序號</option>
+            <option value="clear">清空所選人員代碼</option>
+          </select>
+        </div>
+        <div class="u-field" id="cm-start-wrap" style="display:none">
+          <label>起始序號</label>
+          <input id="cm-start" type="number" min="1" value="1" oninput="recalcBatchCodes()">
+        </div>
+      </div>
+      <div id="cm-msg" class="msg" style="margin-bottom:8px"></div>
+      <table class="imp-tbl">
+        <thead>
+          <tr>
+            <th style="width:120px">姓名</th>
+            <th style="width:140px">職稱</th>
+            <th style="width:110px">原代碼</th>
+            <th>新代碼（可單獨微調）</th>
+          </tr>
+        </thead>
+        <tbody id="cm-tbody"></tbody>
+      </table>
+    </div>
+    <div class="imp-modal-ft">
+      <div style="font-size:12px;color:#64748b">代碼必須全校唯一（留空則清除該師代碼）</div>
+      <div style="display:flex;gap:8px">
+        <button class="gray" type="button" onclick="closeBatchCodeModal()">取消</button>
+        <button class="green" type="button" id="cm-confirm-btn" onclick="confirmBatchCodes()">✅ 確認套用代碼</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 複製貼上匯入教師 Email Modal -->
+<div id="email-modal" class="imp-modal-mask">
+  <div class="imp-modal" style="max-width:820px">
+    <div class="imp-modal-hd">
+      <div>
+        <b style="font-size:16px">📧 快速匯入教師 Email（複製貼上）</b>
+        <div style="font-size:12px;color:#64748b;margin-top:2px">直接從 Excel / Google 試算表框選「姓名 ＋ Email」（或「代碼 ＋ Email」）兩欄複製貼上，每列一筆。</div>
+      </div>
+      <button class="gray" type="button" onclick="closeEmailModal()">✕</button>
+    </div>
+    <div class="imp-modal-bd">
+      <textarea id="em-paste" rows="6" oninput="parsePastedEmails()" placeholder="範例（支援 Tab、逗號或空白分隔）：&#10;黃世豪&#9;demo301@pjhs.tyc.edu.tw&#10;A01&#9;wang@pjhs.tyc.edu.tw" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:inherit;resize:vertical"></textarea>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0">
+        <div id="em-stats" style="font-size:13px;color:#334155">請貼上名單資料以預覽比對結果</div>
+        <div style="display:flex;gap:6px">
+          <button class="gray" type="button" onclick="toggleAllEmailRows(true)" style="padding:4px 9px;font-size:12px">☑ 全選現有</button>
+          <button class="gray" type="button" onclick="toggleAllMissingEmailRows(true)" style="padding:4px 9px;font-size:12px">🆕 勾選查無此人</button>
+          <button class="gray" type="button" onclick="toggleAllEmailRows(false)" style="padding:4px 9px;font-size:12px">☐ 全取消</button>
+        </div>
+      </div>
+      <div id="em-msg" class="msg" style="margin-bottom:6px"></div>
+      <table class="imp-tbl">
+        <thead>
+          <tr>
+            <th style="width:48px;text-align:center">匯入</th>
+            <th style="width:110px">輸入識別</th>
+            <th style="width:140px">比對系統人員</th>
+            <th>原 Email → 新 Email</th>
+            <th style="width:105px">狀態</th>
+          </tr>
+        </thead>
+        <tbody id="em-tbody"><tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:18px">尚無資料</td></tr></tbody>
+      </table>
+    </div>
+    <div class="imp-modal-ft">
+      <div style="font-size:12px;color:#64748b">優先依「教師代碼」比對，其次依「姓名」比對</div>
+      <div style="display:flex;gap:8px">
+        <button class="gray" type="button" onclick="closeEmailModal()">取消</button>
+        <button class="green" type="button" id="em-confirm-btn" onclick="confirmBatchEmails()" disabled>✅ 確認匯入 (0)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id), esc = DaidiaoUI.esc;
+let DATA = { me: {}, contact: {}, users: [], subjectCodes: [] };
+let EDIT_ORIG = '';
+let ROLE_FILTER = 'all';
+let EDIT_SC_IDX = -1;
+
+function subjLabel(code) {
+  const c = String(code || '').trim().toUpperCase();
+  if (!c) return '';
+  const list = (DATA.subjectCodes || []).slice().sort((a, b) => String(b.prefix).length - String(a.prefix).length);
+  const hit = list.find(it => c.startsWith(String(it.prefix).toUpperCase()));
+  return hit ? hit.label : '';
+}
+function renderSubjPick() {
+  const pick = $('u-subj-pick');
+  const cur = pick.value;
+  pick.innerHTML = '<option value="">依科目帶入代碼</option>' +
+    (DATA.subjectCodes || []).map(it => {
+      const p = String(it.prefix);
+      const hint = p + 'xx';
+      return `<option value="${esc(p)}">${esc(hint)} ${esc(it.label)}</option>`;
+    }).join('');
+  if (cur) pick.value = cur;
+}
+function renderSubjTable() {
+  const list = DATA.subjectCodes || [];
+  $('sc-tbody').innerHTML = list.length ? list.map((it, idx) => `
+    <tr>
+      <td><code>${esc(it.prefix)}</code></td>
+      <td><b>${esc(it.label)}</b></td>
+      <td>${esc((it.keywords || []).join('、'))}</td>
+      <td><div class="u-actions">
+        <button class="gray" type="button" onclick="editSubjRule(${idx})">✏️ 修改</button>
+        <button class="red" type="button" onclick="delSubjRule(${idx})">🗑️ 刪除</button>
+      </div></td>
+    </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:#64748b;padding:14px">目前無科目代碼分類</td></tr>';
+}
+function editSubjRule(idx) {
+  const it = (DATA.subjectCodes || [])[idx];
+  if (!it) return;
+  EDIT_SC_IDX = idx;
+  $('sc-prefix').value = it.prefix;
+  $('sc-label').value = it.label;
+  $('sc-kws').value = (it.keywords || []).join('、');
+  $('sc-submit-btn').textContent = '💾 儲存修改';
+  $('sc-cancel-btn').style.display = 'inline-block';
+  showMsg('sc-msg', '', true);
+}
+function resetSubjForm() {
+  EDIT_SC_IDX = -1;
+  $('sc-prefix').value = '';
+  $('sc-label').value = '';
+  $('sc-kws').value = '';
+  $('sc-submit-btn').textContent = '➕ 新增科目分類';
+  $('sc-cancel-btn').style.display = 'none';
+}
+function commitSubjList(nextList, resetAfter) {
+  google.script.run
+    .withSuccessHandler(res => {
+      DATA.subjectCodes = res.subjectCodes || nextList;
+      showMsg('sc-msg', res.message, true);
+      if (resetAfter) resetSubjForm();
+      renderSubjPick();
+      renderSubjTable();
+      renderTable();
+    })
+    .withFailureHandler(e => showMsg('sc-msg', e.message, false))
+    .saveSubjectCodes(nextList);
+}
+function saveSubjRule() {
+  const prefix = $('sc-prefix').value.trim();
+  const label = $('sc-label').value.trim();
+  const kwsRaw = $('sc-kws').value.trim();
+  if (!prefix) { showMsg('sc-msg', '請輸入代碼前綴', false); return; }
+  if (!label) { showMsg('sc-msg', '請輸入科目名稱', false); return; }
+  const keywords = kwsRaw ? kwsRaw.split(/[、,，\s]+/).map(s => s.trim()).filter(Boolean) : [label];
+  const nextList = (DATA.subjectCodes || []).map(x => Object.assign({}, x));
+  if (EDIT_SC_IDX >= 0 && EDIT_SC_IDX < nextList.length) {
+    nextList[EDIT_SC_IDX] = { prefix, label, keywords };
+  } else {
+    nextList.push({ prefix, label, keywords });
+  }
+  commitSubjList(nextList, true);
+}
+function delSubjRule(idx) {
+  const list = (DATA.subjectCodes || []).slice();
+  const it = list[idx];
+  if (!it) return;
+  if (list.length <= 1) { showMsg('sc-msg', '請至少保留一筆科目代碼分類', false); return; }
+  list.splice(idx, 1);
+  if (EDIT_SC_IDX === idx) resetSubjForm();
+  commitSubjList(list, false);
+}
+function resetSubjCodes() {
+  google.script.run
+    .withSuccessHandler(res => {
+      DATA.subjectCodes = res.subjectCodes || [];
+      showMsg('sc-msg', res.message, true);
+      resetSubjForm();
+      renderSubjPick();
+      renderSubjTable();
+      renderTable();
+    })
+    .withFailureHandler(e => showMsg('sc-msg', e.message, false))
+    .resetSubjectCodes();
+}
+function showMsg(id, text, ok) {
+  const el = $(id);
+  el.className = 'msg ' + (ok ? 'ok' : 'err');
+  el.textContent = text;
+}
+function updateContactPreview() {
+  const n = $('c-name').value.trim() || '教學組';
+  const ext = $('c-ext').value.trim() || '—';
+  const em = $('c-email').value.trim();
+  $('pv-name').textContent = n;
+  $('pv-ext').textContent = ext;
+  $('pv-email').textContent = em || '（未設定）';
+  $('pv-email').href = em ? ('mailto:' + em) : '#';
+}
+function onPickContact() {
+  const name = $('c-pick').value;
+  if (!name) return;
+  const u = DATA.users.find(x => x.name === name);
+  if (!u) return;
+  $('c-name').value = u.name;
+  if (u.email) $('c-email').value = u.email;
+  updateContactPreview();
+}
+function saveContact() {
+  const payload = {
+    name: $('c-name').value.trim(),
+    ext: $('c-ext').value.trim(),
+    email: $('c-email').value.trim()
+  };
+  google.script.run
+    .withSuccessHandler(res => { showMsg('c-msg', res, true); load(); })
+    .withFailureHandler(e => showMsg('c-msg', e.message, false))
+    .saveContactPerson(payload);
+}
+function setAsContact(name) {
+  const u = DATA.users.find(x => x.name === name);
+  if (!u) return;
+  $('c-name').value = u.name;
+  if (u.email) $('c-email').value = u.email;
+  updateContactPreview();
+  saveContact();
+}
+function applySubjHint() {
+  const p = $('u-subj-pick').value;
+  if (!p) return;
+  const used = new Set((DATA.users || []).map(u => String(u.code || '').trim().toUpperCase()).filter(Boolean));
+  let n = 1, nextCode = '';
+  while (true) {
+    nextCode = p + String(n).padStart(2, '0');
+    if (!used.has(nextCode.toUpperCase())) break;
+    n++;
+  }
+  $('u-code').value = nextCode;
+}
+function toggleUserContactExt() {
+  const on = $('u-set-contact').checked;
+  $('u-contact-ext-wrap').style.display = on ? 'inline-flex' : 'none';
+  if (on && !$('u-contact-ext').value.trim() && DATA.contact && DATA.contact.ext) {
+    $('u-contact-ext').value = DATA.contact.ext;
+  }
+}
+let INLINE_EDIT_NAME = '';
+let INLINE_TT_SLOTS = null;
+let INLINE_TT_ORIG = null;
+let INLINE_TT_DIRTY = false;
+let INLINE_TT_ACTIVE_KEY = '';
+let INLINE_TT_LOADING = false;
+const TT_DAYS_LBL = ['一', '二', '三', '四', '五'];
+const TT_WD_LBL = ['星期一', '星期二', '星期三', '星期四', '星期五'];
+
+function editUser(name) {
+  if (INLINE_EDIT_NAME === name) {
+    cancelInlineEdit();
+    return;
+  }
+  INLINE_EDIT_NAME = name;
+  INLINE_TT_SLOTS = null;
+  INLINE_TT_ORIG = null;
+  INLINE_TT_DIRTY = false;
+  INLINE_TT_ACTIVE_KEY = '';
+  INLINE_TT_LOADING = true;
+  renderTable();
+  renderInlineTtArea();
+  google.script.run
+    .withSuccessHandler(res => {
+      if (INLINE_EDIT_NAME !== name) return;
+      INLINE_TT_LOADING = false;
+      INLINE_TT_SLOTS = res.slots || {};
+      INLINE_TT_ORIG = JSON.parse(JSON.stringify(INLINE_TT_SLOTS));
+      renderInlineTtArea();
+    })
+    .withFailureHandler(e => {
+      if (INLINE_EDIT_NAME !== name) return;
+      INLINE_TT_LOADING = false;
+      showMsg('ie-msg', '讀取課表失敗：' + e.message, false);
+    })
+    .getTeacherTimetableGrid(name);
+}
+function cancelInlineEdit() {
+  INLINE_EDIT_NAME = '';
+  INLINE_TT_SLOTS = null;
+  INLINE_TT_ORIG = null;
+  INLINE_TT_DIRTY = false;
+  INLINE_TT_ACTIVE_KEY = '';
+  INLINE_TT_LOADING = false;
+  renderTable();
+}
+function computeInlineTtCounts() {
+  let base = 0, over = 0, actual = 0, tutor = 0;
+  if (!INLINE_TT_SLOTS) return { base, over, actual, tutor, total: 0 };
+  TT_DAYS_LBL.forEach(d => {
+    for (let p = 1; p <= 8; p++) {
+      const it = INLINE_TT_SLOTS[d + p];
+      if (!it || !String(it.course || '').trim()) continue;
+      const attr = String(it.attr || '').trim();
+      if (attr.includes('兼課') || attr.includes('超')) over++;
+      else if (attr.includes('實支')) actual++;
+      else if (attr.includes('輔導')) tutor++;
+      else base++;
+    }
+  });
+  return { base, over, actual, tutor, total: base + over + actual + tutor };
+}
+function renderInlineTtArea() {
+  const box = $('ie-tt-grid-wrap');
+  if (!box) return;
+  if (INLINE_TT_LOADING) {
+    box.innerHTML = '<div style="padding:14px;text-align:center;color:#64748b">⏳ 正在讀取週課表…</div>';
+    return;
+  }
+  if (!INLINE_TT_SLOTS) {
+    box.innerHTML = '';
+    return;
+  }
+  const pc = computeInlineTtCounts();
+  const cntEl = $('ie-tt-counts');
+  if (cntEl) {
+    cntEl.innerHTML = `共 <b>${pc.total}</b> 堂（基 ${pc.base} / 超 ${pc.over} / 實 ${pc.actual} / 輔 ${pc.tutor}）${INLINE_TT_DIRTY ? ' <span style="color:#b45309;font-weight:600">• 已修改（尚未儲存）</span>' : ''}`;
+  }
+  let html = '<table class="u-tt-tbl"><thead><tr><th style="width:42px">節次</th>' +
+    TT_WD_LBL.map(w => `<th>${w}</th>`).join('') + '</tr></thead><tbody>';
+  for (let p = 1; p <= 8; p++) {
+    html += `<tr><td class="u-tt-p">${p}</td>`;
+    TT_DAYS_LBL.forEach(d => {
+      const k = d + p;
+      const it = INLINE_TT_SLOTS[k] || { course: '', className: '', attr: '' };
+      const orig = (INLINE_TT_ORIG && INLINE_TT_ORIG[k]) || { course: '', className: '', attr: '' };
+      const isDirty = (it.course !== orig.course || it.className !== orig.className || it.attr !== orig.attr);
+      const isActive = INLINE_TT_ACTIVE_KEY === k;
+      const inner = it.course
+        ? `<div class="u-tt-course">${esc(it.course)}</div><div class="u-tt-meta">${it.className ? `<span class="u-tt-cls">${esc(it.className)}</span>` : ''}${it.attr ? `<span class="u-tt-attr">${esc(it.attr)}</span>` : ''}</div>`
+        : '<span class="u-tt-empty">+</span>';
+      html += `<td class="u-tt-cell ${isActive ? 'active' : ''} ${isDirty ? 'dirty' : ''}" onclick="openSlotEditor('${k}')" title="點擊新增／修改／刪除 週${d}第${p}節">${inner}</td>`;
+    });
+    html += '</tr>';
+    if (p === 4) html += '<tr class="u-tt-lunch"><td colspan="6">午 休</td></tr>';
+  }
+  html += '</tbody></table>';
+  box.innerHTML = html;
+}
+function openSlotEditor(key) {
+  if (!INLINE_TT_SLOTS) return;
+  INLINE_TT_ACTIVE_KEY = key;
+  const it = INLINE_TT_SLOTS[key] || { course: '', className: '', attr: '' };
+  const dIdx = TT_DAYS_LBL.indexOf(key[0]);
+  const lbl = (dIdx >= 0 ? TT_WD_LBL[dIdx] : ('週' + key[0])) + ' 第' + key.slice(1) + '節';
+  $('ie-slot-label').textContent = lbl;
+  $('ie-slot-course').value = it.course || '';
+  $('ie-slot-cls').value = it.className || '';
+  const attrSel = $('ie-slot-attr');
+  const attrVal = it.attr || '';
+  if (![...attrSel.options].some(o => o.value === attrVal)) {
+    const opt = document.createElement('option');
+    opt.value = attrVal; opt.textContent = attrVal;
+    attrSel.appendChild(opt);
+  }
+  attrSel.value = attrVal;
+  $('ie-tt-editor').classList.add('open');
+  renderInlineTtArea();
+  setTimeout(() => { if ($('ie-slot-course')) $('ie-slot-course').focus(); }, 10);
+}
+function closeSlotEditor() {
+  INLINE_TT_ACTIVE_KEY = '';
+  if ($('ie-tt-editor')) $('ie-tt-editor').classList.remove('open');
+  renderInlineTtArea();
+}
+function applySlotEdit() {
+  if (!INLINE_TT_ACTIVE_KEY || !INLINE_TT_SLOTS) return;
+  const course = $('ie-slot-course').value.trim();
+  const className = course ? $('ie-slot-cls').value.trim() : '';
+  const attr = course ? $('ie-slot-attr').value.trim() : '';
+  INLINE_TT_SLOTS[INLINE_TT_ACTIVE_KEY] = { course, className, attr };
+  INLINE_TT_DIRTY = true;
+  closeSlotEditor();
+}
+function clearSlotEdit() {
+  if (!INLINE_TT_ACTIVE_KEY || !INLINE_TT_SLOTS) return;
+  INLINE_TT_SLOTS[INLINE_TT_ACTIVE_KEY] = { course: '', className: '', attr: '' };
+  INLINE_TT_DIRTY = true;
+  closeSlotEditor();
+}
+function applyInlineSubjHint() {
+  const p = $('ie-subj-pick') && $('ie-subj-pick').value;
+  if (!p) return;
+  const used = new Set((DATA.users || []).filter(u => u.name !== INLINE_EDIT_NAME).map(u => String(u.code || '').trim().toUpperCase()).filter(Boolean));
+  let n = 1, nextCode = '';
+  while (true) {
+    nextCode = p + String(n).padStart(2, '0');
+    if (!used.has(nextCode.toUpperCase())) break;
+    n++;
+  }
+  $('ie-code').value = nextCode;
+}
+function toggleInlineContactExt() {
+  const chk = $('ie-set-contact');
+  const wrap = $('ie-contact-ext-wrap');
+  if (!chk || !wrap) return;
+  wrap.style.display = chk.checked ? 'inline-flex' : 'none';
+  if (chk.checked && !$('ie-contact-ext').value.trim() && DATA.contact && DATA.contact.ext) {
+    $('ie-contact-ext').value = DATA.contact.ext;
+  }
+}
+function saveInlineUser() {
+  const setAsContact = $('ie-set-contact').checked;
+  const payload = {
+    origName: INLINE_EDIT_NAME,
+    name: $('ie-name').value.trim(),
+    email: $('ie-email').value.trim(),
+    role: $('ie-role').value,
+    code: $('ie-code').value.trim(),
+    title: $('ie-title').value.trim(),
+    addTimetable: $('ie-in-tt').checked,
+    setAsContact,
+    contactExt: setAsContact ? $('ie-contact-ext').value.trim() : undefined
+  };
+  google.script.run
+    .withSuccessHandler(res => {
+      if ($('ie-in-tt').checked && INLINE_TT_DIRTY && INLINE_TT_SLOTS) {
+        google.script.run
+          .withSuccessHandler(() => {
+            cancelInlineEdit();
+            showMsg('u-msg', res + '（含週課表變更）', true);
+            load();
+          })
+          .withFailureHandler(e => showMsg('ie-msg', '基本資料已儲存，但課表儲存失敗：' + e.message, false))
+          .saveTeacherTimetableGrid(payload.name, INLINE_TT_SLOTS);
+      } else {
+        cancelInlineEdit();
+        showMsg('u-msg', res, true);
+        load();
+      }
+    })
+    .withFailureHandler(e => showMsg('ie-msg', e.message, false))
+    .savePersonnelUser(payload);
+}
+function resetForm() {
+  EDIT_ORIG = '';
+  $('form-title').textContent = '➕ 新增教師／人員資料';
+  $('editing-bar').style.display = 'none';
+  $('u-name').value = '';
+  $('u-email').value = '';
+  $('u-role').value = 'teacher';
+  $('u-code').value = '';
+  $('u-subj-pick').value = '';
+  $('u-title').value = '';
+  $('u-in-tt').checked = true;
+  $('u-set-contact').checked = false;
+  $('u-contact-ext').value = '';
+  toggleUserContactExt();
+  $('u-submit-btn').textContent = '➕ 新增人員';
+  $('u-cancel-btn').style.display = 'none';
+}
+function saveUser() {
+  const setAsContact = $('u-set-contact').checked;
+  const payload = {
+    origName: EDIT_ORIG,
+    name: $('u-name').value.trim(),
+    email: $('u-email').value.trim(),
+    role: $('u-role').value,
+    code: $('u-code').value.trim(),
+    title: $('u-title').value.trim(),
+    addTimetable: $('u-in-tt').checked,
+    setAsContact,
+    contactExt: setAsContact ? $('u-contact-ext').value.trim() : undefined
+  };
+  google.script.run
+    .withSuccessHandler(res => {
+      showMsg('u-msg', res, true);
+      resetForm();
+      load();
+    })
+    .withFailureHandler(e => showMsg('u-msg', e.message, false))
+    .savePersonnelUser(payload);
+}
+function changeRole(name, sel) {
+  const nextRole = sel.value;
+  google.script.run
+    .withSuccessHandler(res => { showMsg('u-msg', res, true); load(); })
+    .withFailureHandler(e => { showMsg('u-msg', e.message, false); load(); })
+    .setPersonnelRole(name, nextRole);
+}
+function deleteUser(name) {
+  google.script.run
+    .withSuccessHandler(res => {
+      showMsg('u-msg', res, true);
+      if (EDIT_ORIG === name) resetForm();
+      load();
+    })
+    .withFailureHandler(e => showMsg('u-msg', e.message, false))
+    .deletePersonnelUser(name);
+}
+function setFilter(f, btn) {
+  ROLE_FILTER = f;
+  document.querySelectorAll('.u-tab').forEach(b => b.classList.toggle('active', b === btn));
+  renderTable();
+}
+function roleBadge(role) {
+  if (role === 'super_admin') return '<span class="u-badge super">👑 系統管理員</span>';
+  if (role === 'admin') return '<span class="u-badge admin">🛡️ 一般管理員</span>';
+  return '<span class="u-badge teacher">👤 教師</span>';
+}
+let SELECTED_USERS = new Set();
+const SS_LAST_IMP = 'DAIDIAO_LAST_IMPORT_NAMES';
+let LAST_IMPORT_SET = (() => {
+  try {
+    const raw = sessionStorage.getItem(SS_LAST_IMP);
+    return raw ? new Set(JSON.parse(raw)) : null;
+  } catch (e) { return null; }
+})();
+function isNotImported(u) {
+  return !!(LAST_IMPORT_SET && LAST_IMPORT_SET.size > 0 && !LAST_IMPORT_SET.has(u.name));
+}
+function clearImportMark() {
+  LAST_IMPORT_SET = null;
+  try { sessionStorage.removeItem(SS_LAST_IMP); } catch (e) {}
+  if (ROLE_FILTER === 'not_imported') {
+    const allBtn = document.querySelector('.u-tab[data-filter="all"]');
+    setFilter('all', allBtn);
+  }
+  updateImportMarkTabs();
+  renderTable();
+}
+function updateImportMarkTabs() {
+  const hasImp = !!(LAST_IMPORT_SET && LAST_IMPORT_SET.size > 0);
+  const notCnt = hasImp ? DATA.users.filter(isNotImported).length : 0;
+  const tab = $('tab-not-imp');
+  const clrBtn = $('btn-clr-imp-mark');
+  if (tab) {
+    tab.style.display = (hasImp && notCnt > 0) ? 'inline-block' : 'none';
+    $('cnt-not-imp').textContent = notCnt;
+  }
+  if (clrBtn) clrBtn.style.display = hasImp ? 'inline-block' : 'none';
+}
+function filteredUsers_() {
+  const q = $('u-search').value.trim().toLowerCase();
+  return DATA.users.filter(u => {
+    if (ROLE_FILTER === 'not_imported') { if (!isNotImported(u)) return false; }
+    else if (ROLE_FILTER !== 'all' && u.role !== ROLE_FILTER) return false;
+    if (!q) return true;
+    return [u.name, u.code, u.email, u.title].some(v => String(v || '').toLowerCase().includes(q));
+  });
+}
+function updateBatchBar() {
+  const isSuper = !!DATA.me.isSuperAdmin;
+  const bar = $('u-batch-bar');
+  if (!bar) return;
+  bar.style.display = 'inline-flex';
+  document.querySelectorAll('.u-chk-col').forEach(el => { el.style.display = ''; });
+  const n = SELECTED_USERS.size;
+  $('u-sel-cnt-code').textContent = n;
+  $('u-batch-code-btn').disabled = (n === 0);
+  const delBtn = $('u-batch-del-btn');
+  if (delBtn) {
+    delBtn.style.display = isSuper ? 'inline-block' : 'none';
+    $('u-sel-cnt').textContent = n;
+    delBtn.disabled = (n === 0);
+  }
+  $('u-batch-clr-btn').style.display = n > 0 ? 'inline-block' : 'none';
+  const visible = filteredUsers_();
+  const allChk = $('u-chk-all');
+  if (allChk) {
+    allChk.checked = visible.length > 0 && visible.every(u => SELECTED_USERS.has(u.name));
+    allChk.indeterminate = visible.some(u => SELECTED_USERS.has(u.name)) && !allChk.checked;
+  }
+}
+let LAST_CHK_NAME = '';
+function onUserChkClick(e, el) {
+  const name = el.dataset.chkName;
+  const checked = el.checked;
+  const visible = filteredUsers_().map(u => u.name);
+  if (e && e.shiftKey && LAST_CHK_NAME && LAST_CHK_NAME !== name) {
+    const i1 = visible.indexOf(LAST_CHK_NAME);
+    const i2 = visible.indexOf(name);
+    if (i1 >= 0 && i2 >= 0) {
+      const [s, end] = i1 < i2 ? [i1, i2] : [i2, i1];
+      const rangeSet = new Set(visible.slice(s, end + 1));
+      rangeSet.forEach(n => {
+        if (checked) SELECTED_USERS.add(n);
+        else SELECTED_USERS.delete(n);
+      });
+      document.querySelectorAll('#u-tbody input[data-chk-name]').forEach(cb => {
+        if (rangeSet.has(cb.dataset.chkName)) cb.checked = checked;
+      });
+      LAST_CHK_NAME = name;
+      updateBatchBar();
+      return;
+    }
+  }
+  if (checked) SELECTED_USERS.add(name);
+  else SELECTED_USERS.delete(name);
+  LAST_CHK_NAME = name;
+  updateBatchBar();
+}
+function canManageRow_(u) {
+  if (DATA.me && DATA.me.isSuperAdmin) return true;
+  if (u.role === 'super_admin') return false;
+  if (u.role === 'admin' && u.name !== (DATA.me && DATA.me.name)) return false;
+  return true;
+}
+function toggleAllFilteredUsers(checked) {
+  filteredUsers_().forEach(u => {
+    if (!canManageRow_(u)) return;
+    if (checked) SELECTED_USERS.add(u.name);
+    else SELECTED_USERS.delete(u.name);
+  });
+  LAST_CHK_NAME = '';
+  renderTable();
+}
+function clearSelectedUsers() {
+  SELECTED_USERS.clear();
+  LAST_CHK_NAME = '';
+  renderTable();
+}
+function deleteSelectedUsers() {
+  const names = [...SELECTED_USERS];
+  if (!names.length) return;
+  google.script.run
+    .withSuccessHandler(res => {
+      showMsg('u-msg', res, true);
+      if (SELECTED_USERS.has(INLINE_EDIT_NAME)) INLINE_EDIT_NAME = '';
+      SELECTED_USERS.clear();
+      LAST_CHK_NAME = '';
+      load();
+    })
+    .withFailureHandler(e => showMsg('u-msg', e.message, false))
+    .deletePersonnelUsers(names);
+}
+function renderInlineEditRow(u, colSpan, isSuper) {
+  const subjOpts = '<option value="">依科目帶入代碼</option>' +
+    (DATA.subjectCodes || []).map(it => `<option value="${esc(it.prefix)}">${esc(it.prefix)}xx ${esc(it.label)}</option>`).join('');
+  const cExt = (u.isContact && DATA.contact && DATA.contact.ext) ? DATA.contact.ext : '';
+  return `<tr class="u-inline-edit-row"><td colspan="${colSpan}">
+    <div class="u-inline-panel">
+      <div class="u-inline-hd" style="flex-wrap:wrap;gap:8px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;margin-bottom:10px">
+        <b>✏️ 修改「${esc(u.name)}」的人員資料</b>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span id="ie-msg" class="msg"></span>
+          <button class="green" type="button" onclick="saveInlineUser()">💾 儲存修改</button>
+          <button class="gray" type="button" onclick="cancelInlineEdit()">取消</button>
+        </div>
+      </div>
+      <div class="u-form-grid-3">
+        <div class="u-field">
+          <label>教師姓名 *</label>
+          <input id="ie-name" value="${esc(u.name)}">
+        </div>
+        <div class="u-field">
+          <label>學校 Email（登入帳號／收信信箱）</label>
+          <input id="ie-email" value="${esc(u.email || '')}" placeholder="例：wang@pjhs.tyc.edu.tw">
+        </div>
+        <div class="u-field">
+          <label>系統身分權限</label>
+          <select id="ie-role" ${isSuper ? '' : 'disabled'}>
+            <option value="teacher" ${u.role === 'teacher' ? 'selected' : ''}>👤 教師（一般教師）</option>
+            <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>🛡️ 一般管理員（可進入審核管理）</option>
+            <option value="super_admin" ${u.role === 'super_admin' ? 'selected' : ''}>👑 系統管理員（最高權限）</option>
+          </select>
+        </div>
+        <div class="u-field">
+          <label>教師代碼（選填，智慧找人科目分類）</label>
+          <div style="display:flex;gap:6px">
+            <input id="ie-code" value="${esc(u.code || '')}" placeholder="例：A01" style="flex:1;min-width:70px">
+            <select id="ie-subj-pick" onchange="applyInlineSubjHint()" style="width:140px;flex-shrink:0">${subjOpts}</select>
+          </div>
+        </div>
+        <div class="u-field">
+          <label>職稱／身分別</label>
+          <input id="ie-title" list="title-list" value="${esc(u.title || '')}" placeholder="例：專任、兼課、101導師">
+        </div>
+        <div class="u-field">
+          <label>課表建檔</label>
+          <label style="display:flex;align-items:center;gap:6px;font-weight:400;height:38px;cursor:pointer;white-space:normal">
+            <input type="checkbox" id="ie-in-tt" ${u.inTimetable ? 'checked' : ''} onchange="var s=$('ie-tt-section');if(s){s.style.display=this.checked?'block':'none';if(this.checked&&!INLINE_TT_SLOTS){INLINE_TT_SLOTS={};renderInlineTtArea();}}" style="width:auto;height:auto"> 列入「教師課表」選單
+          </label>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;gap:10px;flex-wrap:wrap;align-items:center">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+          <input type="checkbox" id="ie-set-contact" ${u.isContact ? 'checked' : ''} onchange="toggleInlineContactExt()" style="width:auto;height:auto"> ⭐ 設為首頁調代課務承辦人
+        </label>
+        <span id="ie-contact-ext-wrap" style="display:${u.isContact ? 'inline-flex' : 'none'};align-items:center;gap:6px;font-size:13px">
+          聯絡分機：<input id="ie-contact-ext" value="${esc(cExt)}" placeholder="例：210" style="width:90px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px">
+        </span>
+      </div>
+      <div class="u-tt-box" id="ie-tt-section" style="display:${u.inTimetable ? 'block' : 'none'}">
+        <div class="u-tt-hd">
+          <b style="font-size:13px;color:#1e293b">📅 週課表編輯（點選節次可新增／修改／刪除）</b>
+          <span id="ie-tt-counts" style="font-size:12px;color:#475569"></span>
+        </div>
+        <div id="ie-tt-editor" class="u-tt-editor">
+          <b id="ie-slot-label" style="color:#1e40af"></b>
+          <span>科目：<input id="ie-slot-course" placeholder="例：數學（留空即刪除）" style="width:150px" onkeydown="if(event.key==='Enter')applySlotEdit()"></span>
+          <span>班級：<input id="ie-slot-cls" placeholder="例：101" style="width:80px" onkeydown="if(event.key==='Enter')applySlotEdit()"></span>
+          <span>屬性：<select id="ie-slot-attr">
+            <option value="">一般</option>
+            <option value="兼課">兼課（超鐘點）</option>
+            <option value="實支">實支</option>
+            <option value="輔導">輔導</option>
+          </select></span>
+          <button class="green" type="button" onclick="applySlotEdit()" style="padding:4px 10px;font-size:12px">✓ 套用此節</button>
+          <button class="red" type="button" onclick="clearSlotEdit()" style="padding:4px 10px;font-size:12px">🗑️ 刪除此節</button>
+          <button class="gray" type="button" onclick="closeSlotEditor()" style="padding:4px 10px;font-size:12px">取消</button>
+        </div>
+        <div id="ie-tt-grid-wrap"></div>
+      </div>
+    </div>
+  </td></tr>`;
+}
+function renderTable() {
+  const isSuper = !!DATA.me.isSuperAdmin;
+  const colSpan = 11;
+  const rows = filteredUsers_();
+  $('u-tbody').innerHTML = rows.length ? rows.map(u => {
+    const subj = subjLabel(u.code);
+    const isMe = u.name === DATA.me.name;
+    const isEditing = INLINE_EDIT_NAME === u.name;
+    const clsRole = u.role === 'super_admin' ? 'super' : (u.role === 'admin' ? 'admin' : 'teacher');
+    const roleCell = isSuper
+      ? `<select class="u-role-sel ${clsRole}" data-name="${esc(u.name)}" onchange="changeRole(this.dataset.name, this)" ${isMe ? 'title="無法直接降級目前登入中的自己"' : ''}>
+           <option value="super_admin" ${u.role === 'super_admin' ? 'selected' : ''}>👑 系統管理員</option>
+           <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>🛡️ 一般管理員</option>
+           <option value="teacher" ${u.role === 'teacher' ? 'selected' : ''}>👤 教師</option>
+         </select>`
+      : roleBadge(u.role);
+    const delBtn = (isSuper && !isMe)
+      ? `<button class="red" data-act="del" data-name="${esc(u.name)}">🗑️ 刪除</button>`
+      : '';
+    const canEditRow = canManageRow_(u);
+    const chkCell = `<td class="u-chk-col" style="text-align:center">${canEditRow ? `<input type="checkbox" data-chk-name="${esc(u.name)}" ${SELECTED_USERS.has(u.name) ? 'checked' : ''} onclick="onUserChkClick(event, this)" title="可按住 Shift 連選區間">` : ''}</td>`;
+    const pc = u.periodCounts || { total: u.periodCount || 0, base: u.periodCount || 0, over: 0, actual: 0, tutor: 0 };
+    const numCell = (n) => !u.inTimetable
+      ? '<td style="text-align:center;color:#94a3b8">—</td>'
+      : `<td style="text-align:center;${n === 0 ? 'color:#94a3b8' : 'font-weight:600'}">${n}</td>`;
+    const mainRow = `<tr>
+      ${chkCell}
+      <td>${esc(u.code || '—')}${subj ? `<span class="u-subj">(${esc(subj)})</span>` : ''}</td>
+      <td><b>${esc(u.name)}</b>${u.isContact ? ' <span title="調代課務承辦人" style="cursor:help">⭐</span>' : ''}${isMe ? '<span class="u-badge me">我</span>' : ''}${isNotImported(u) ? '<span class="u-badge not-imp" title="本次匯入的課表檔案中沒有這位老師">⚠️ 未在匯入名單</span>' : ''}</td>
+      <td>${esc(u.title || '—')}${!u.inTimetable ? '<span class="u-subj">(無課表)</span>' : ''}</td>
+      ${numCell(pc.base)}${numCell(pc.over)}${numCell(pc.actual)}${numCell(pc.tutor)}
+      <td>${esc(u.email || '—')}</td>
+      <td>${roleCell}</td>
+      <td><div class="u-actions">
+        ${canEditRow ? `<button class="gray" data-act="edit" data-name="${esc(u.name)}">${isEditing ? '▲ 收合' : '✏️ 編輯'}</button>` : `<span style="font-size:12px;color:#94a3b8">${u.role === 'super_admin' ? '🔒 最高權限' : '🔒 同級鎖定'}</span>`}
+        ${delBtn}
+      </div></td>
+    </tr>`;
+    return isEditing ? (mainRow + renderInlineEditRow(u, colSpan, isSuper)) : mainRow;
+  }).join('') : `<tr><td colspan="${colSpan}" style="text-align:center;color:#64748b;padding:20px">查無符合條件的人員資料</td></tr>`;
+  updateBatchBar();
+}
+$('u-tbody').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act, name = btn.dataset.name;
+  if (act === 'contact') setAsContact(name);
+  else if (act === 'edit') editUser(name);
+  else if (act === 'del') deleteUser(name);
+});
+function load() {
+  google.script.run
+    .withSuccessHandler(d => {
+      DATA = d;
+      const isSuper = !!d.me.isSuperAdmin;
+      const banner = $('perm-banner');
+      banner.style.display = 'block';
+      if (isSuper) {
+        banner.className = 'u-banner super';
+        banner.innerHTML = '👑 您目前的身分為 <b>系統管理員（最高權限）</b>：可新增／刪除人員、調整所有人的系統身分，並設定首頁承辦人。';
+      } else {
+        banner.className = 'u-banner admin';
+        banner.innerHTML = '🛡️ 您目前的身分為 <b>一般管理員</b>：可檢視全校人員、編輯基本資料與更新首頁承辦人；<b>設定「系統管理員／一般管理員」身分或刪除人員</b>需由「系統管理員（最高權限）」操作。';
+      }
+      $('u-role').disabled = !isSuper;
+      $('c-name').value = (d.contact && d.contact.name) || '';
+      $('c-ext').value = (d.contact && d.contact.ext) || '';
+      $('c-email').value = (d.contact && d.contact.email) || '';
+      updateContactPreview();
+
+      const pick = $('c-pick');
+      const curPick = pick.value;
+      pick.innerHTML = '<option value="">（手動輸入或於下方人員 ✏️ 編輯中設定）</option>' +
+        d.users.map(u => `<option value="${esc(u.name)}" ${u.name === (d.contact && d.contact.name) ? 'selected' : ''}>${esc(u.name)}${u.code ? ' (' + esc(u.code) + ')' : ''}${u.email ? ' - ' + esc(u.email) : ''}</option>`).join('');
+      if (curPick && !pick.value) pick.value = curPick;
+
+      const cAll = d.users.length;
+      const cSuper = d.users.filter(u => u.role === 'super_admin').length;
+      const cAdmin = d.users.filter(u => u.role === 'admin').length;
+      const cTeacher = d.users.filter(u => u.role === 'teacher').length;
+      $('u-total').textContent = cAll;
+      $('cnt-all').textContent = cAll;
+      $('cnt-super').textContent = cSuper;
+      $('cnt-admin').textContent = cAdmin;
+      $('cnt-teacher').textContent = cTeacher;
+      updateImportMarkTabs();
+      renderSubjPick();
+      renderSubjTable();
+      renderTable();
+    })
+    .withFailureHandler(e => showMsg('u-msg', e.message, false))
+    .getPersonnelData();
+}
+
+// ---- 匯入教師課表 (.xlsm / .xlsx) ----
+let IMP_PREVIEW = null;
+let IMP_MISSING_STATE = [];
+
+function onPickTtFile() {
+  if ($('tt-file').files && $('tt-file').files[0]) {
+    parseAndPreviewTt();
+  }
+}
+async function parseAndPreviewTt() {
+  const inp = $('tt-file');
+  const file = inp.files && inp.files[0];
+  if (!file) { showMsg('imp-msg', '請先選擇 .xlsm 或 .xlsx 檔案', false); return; }
+  showMsg('imp-msg', '正在解析檔案，請稍候…', true);
+  $('imp-summary').style.display = 'none';
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = await window.XlsxLite.read(buf);
+    google.script.run
+      .withSuccessHandler(res => {
+        IMP_PREVIEW = res;
+        IMP_MISSING_STATE = (res.missing || []).map(m => ({
+          name: m.name,
+          title: m.title || '專任',
+          periodCount: m.periodCount || 0,
+          mainCourse: m.mainCourse || '',
+          suggestedPrefix: m.suggestedPrefix || '',
+          checked: true,
+          code: m.code || '',
+          email: ''
+        }));
+        showMsg('imp-msg', `✅ 解析成功：共讀取 ${res.total} 位教師課表`, true);
+        const sum = $('imp-summary');
+        sum.style.display = 'block';
+        const warnHtml = (res.warnings && res.warnings.length)
+          ? `<div style="margin-top:6px;padding:8px 10px;border-radius:6px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b"><b>⚠️ 重複／衝突提醒：</b><ul style="margin:4px 0 0 18px;padding:0">${res.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>`
+          : '';
+        sum.innerHTML = `
+          <div>來源工作表：<b>${esc(res.sheetUsed)}</b>${res.titleSheetUsed ? `（並從「${esc(res.titleSheetUsed)}」讀取職稱）` : ''}（比對依據：${res.hasCodeCol ? '<b>教師代碼</b>' : '姓名（檔案未含代碼欄）'}）</div>
+          <div>比對結果：已在人員管理中 <b>${res.existing.length}</b> 位、尚未在人員管理中 <b style="color:#b45309">${IMP_MISSING_STATE.length}</b> 位。</div>
+          ${warnHtml}
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+            ${IMP_MISSING_STATE.length
+              ? `<button class="green" type="button" onclick="openImportModal()">🔔 檢視未建檔教師清單並匯入 (${IMP_MISSING_STATE.length} 位)</button>`
+              : `<button class="green" type="button" onclick="confirmTimetableImport()">✅ 確認更新這 ${res.existing.length} 位教師課表</button>`}
+          </div>`;
+        if (IMP_MISSING_STATE.length) {
+          openImportModal();
+        }
+      })
+      .withFailureHandler(e => showMsg('imp-msg', e.message, false))
+      .previewTimetableImport(wb.sheets);
+  } catch (e) {
+    showMsg('imp-msg', '解析失敗：' + (e.message || e), false);
+  }
+}
+function updateImportFooterCount() {
+  if (!IMP_PREVIEW) return;
+  const addCnt = IMP_MISSING_STATE.filter(x => x.checked).length;
+  $('imp-ex-cnt').textContent = IMP_PREVIEW.existing.length;
+  $('imp-add-cnt').textContent = addCnt;
+}
+function renderMissingRows() {
+  const q = ($('imp-search').value || '').trim().toLowerCase();
+  const rows = IMP_MISSING_STATE.map((m, idx) => ({ m, idx })).filter(({ m }) => {
+    if (!q) return true;
+    return [m.name, m.title, m.mainCourse, m.code, m.email].some(v => String(v || '').toLowerCase().includes(q));
+  });
+  $('imp-miss-tbody').innerHTML = rows.length ? rows.map(({ m, idx }) => `
+    <tr>
+      <td style="text-align:center"><input type="checkbox" ${m.checked ? 'checked' : ''} onchange="IMP_MISSING_STATE[${idx}].checked=this.checked;updateImportFooterCount()"></td>
+      <td><b>${esc(m.name)}</b></td>
+      <td><input type="text" value="${esc(m.title)}" oninput="IMP_MISSING_STATE[${idx}].title=this.value"></td>
+      <td>${m.periodCount} 節${m.mainCourse ? ` <span class="u-subj">(${esc(m.mainCourse)})</span>` : ''}</td>
+      <td><input type="text" value="${esc(m.code)}" placeholder="${esc(m.suggestedPrefix ? m.suggestedPrefix + 'xx' : '選填')}" oninput="IMP_MISSING_STATE[${idx}].code=this.value"></td>
+      <td><input type="text" value="${esc(m.email)}" placeholder="選填，如 name@pjhs.tyc.edu.tw" oninput="IMP_MISSING_STATE[${idx}].email=this.value"></td>
+    </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b;padding:16px">無符合搜尋條件的教師</td></tr>';
+  updateImportFooterCount();
+}
+function openImportModal() {
+  if (!IMP_PREVIEW) return;
+  $('imp-miss-cnt').textContent = IMP_MISSING_STATE.length;
+  $('imp-search').value = '';
+  renderMissingRows();
+  $('imp-modal').classList.add('open');
+}
+function closeImportModal() {
+  $('imp-modal').classList.remove('open');
+}
+function toggleAllMissing(flag) {
+  IMP_MISSING_STATE.forEach(m => { m.checked = !!flag; });
+  renderMissingRows();
+}
+function fillSuggestedCodes() {
+  const used = new Set((DATA.users || []).map(u => String(u.code || '').trim().toUpperCase()).filter(Boolean));
+  IMP_MISSING_STATE.forEach(m => { if (m.code) used.add(m.code.trim().toUpperCase()); });
+  const counters = {};
+  IMP_MISSING_STATE.forEach(m => {
+    if (m.code || !m.suggestedPrefix) return;
+    const pre = m.suggestedPrefix;
+    let n = counters[pre] || 1;
+    let candidate = '';
+    while (true) {
+      candidate = pre + String(n).padStart(2, '0');
+      if (!used.has(candidate.toUpperCase())) break;
+      n++;
+    }
+    counters[pre] = n + 1;
+    used.add(candidate.toUpperCase());
+    m.code = candidate;
+  });
+  renderMissingRows();
+}
+function confirmTimetableImport() {
+  if (!IMP_PREVIEW) return;
+  const addUsers = IMP_MISSING_STATE.filter(m => m.checked).map(m => ({
+    name: m.name,
+    code: m.code.trim(),
+    title: m.title.trim() || '專任',
+    email: m.email.trim()
+  }));
+  const btn = $('imp-confirm-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '匯入中…'; }
+  google.script.run
+    .withSuccessHandler(res => {
+      if (btn) { btn.disabled = false; btn.textContent = '✅ 確認匯入'; }
+      const impNames = (IMP_PREVIEW.records || []).map(r => r.name).filter(Boolean);
+      LAST_IMPORT_SET = new Set(impNames);
+      try { sessionStorage.setItem(SS_LAST_IMP, JSON.stringify(impNames)); } catch (e) {}
+      closeImportModal();
+      showMsg('imp-msg', res.message, true);
+      load();
+    })
+    .withFailureHandler(e => {
+      if (btn) { btn.disabled = false; btn.textContent = '✅ 確認匯入'; }
+      showMsg('imp-msg', e.message, false);
+    })
+    .executeTimetableImport({ records: IMP_PREVIEW.records, addUsers });
+}
+
+// ---- 批次設定教師代碼 ----
+let BATCH_CODE_ROWS = [];
+function openBatchCodeModal() {
+  const selNames = new Set(SELECTED_USERS);
+  const picked = (DATA.users || []).filter(u => selNames.has(u.name));
+  if (!picked.length) return;
+  const noTt = picked.filter(u => !u.inTimetable);
+  BATCH_CODE_ROWS = picked.filter(u => u.inTimetable).map(u => ({
+    name: u.name,
+    title: u.title || '',
+    oldCode: u.code || '',
+    newCode: ''
+  }));
+  if (!BATCH_CODE_ROWS.length) {
+    showMsg('u-msg', '已勾選的人員皆未列入「教師課表」，無法設定教師代碼', false);
+    return;
+  }
+  $('cm-cnt').textContent = BATCH_CODE_ROWS.length;
+  const sel = $('cm-subj');
+  sel.innerHTML = (DATA.subjectCodes || []).map(it => `<option value="${esc(it.prefix)}">${esc(it.prefix)}xx ${esc(it.label)}</option>`).join('') +
+    '<option value="__custom__">✏️ 自訂代碼前綴…</option>';
+  $('cm-custom-wrap').style.display = 'none';
+  $('cm-mode').value = 'next';
+  $('cm-start-wrap').style.display = 'none';
+  $('cm-start').value = '1';
+  showMsg('cm-msg', noTt.length ? `提示：已自動排除 ${noTt.length} 位無課表帳號（${noTt.map(x => x.name).join('、')}）` : '', true);
+  recalcBatchCodes();
+  $('code-modal').classList.add('open');
+}
+function closeBatchCodeModal() {
+  $('code-modal').classList.remove('open');
+}
+function onBatchSubjChange() {
+  $('cm-custom-wrap').style.display = ($('cm-subj').value === '__custom__') ? 'flex' : 'none';
+  recalcBatchCodes();
+}
+function onBatchModeChange() {
+  $('cm-start-wrap').style.display = ($('cm-mode').value === 'start') ? 'flex' : 'none';
+  recalcBatchCodes();
+}
+function recalcBatchCodes() {
+  const mode = $('cm-mode').value;
+  if (mode === 'clear') {
+    BATCH_CODE_ROWS.forEach(r => { r.newCode = ''; });
+    renderBatchCodeRows();
+    return;
+  }
+  const subjVal = $('cm-subj').value;
+  const pre = (subjVal === '__custom__' ? $('cm-custom-pre').value : subjVal).trim();
+  if (!pre) {
+    BATCH_CODE_ROWS.forEach(r => { r.newCode = ''; });
+    renderBatchCodeRows();
+    return;
+  }
+  const targetSet = new Set(BATCH_CODE_ROWS.map(r => r.name));
+  const used = new Set((DATA.users || []).filter(u => !targetSet.has(u.name)).map(u => String(u.code || '').trim().toUpperCase()).filter(Boolean));
+  let n = mode === 'start' ? Math.max(1, parseInt($('cm-start').value, 10) || 1) : 1;
+  BATCH_CODE_ROWS.forEach(r => {
+    let cand = '';
+    while (true) {
+      cand = pre + String(n).padStart(2, '0');
+      n++;
+      if (!used.has(cand.toUpperCase())) break;
+    }
+    used.add(cand.toUpperCase());
+    r.newCode = cand;
+  });
+  renderBatchCodeRows();
+}
+function renderBatchCodeRows() {
+  $('cm-tbody').innerHTML = BATCH_CODE_ROWS.map((r, i) => `
+    <tr>
+      <td><b>${esc(r.name)}</b></td>
+      <td>${esc(r.title || '—')}</td>
+      <td>${esc(r.oldCode || '—')}</td>
+      <td><input type="text" value="${esc(r.newCode)}" placeholder="留空則清除" oninput="BATCH_CODE_ROWS[${i}].newCode=this.value"></td>
+    </tr>`).join('');
+}
+function confirmBatchCodes() {
+  const btn = $('cm-confirm-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '儲存中…'; }
+  const items = BATCH_CODE_ROWS.map(r => ({ name: r.name, code: r.newCode.trim() }));
+  google.script.run
+    .withSuccessHandler(res => {
+      if (btn) { btn.disabled = false; btn.textContent = '✅ 確認套用代碼'; }
+      closeBatchCodeModal();
+      showMsg('u-msg', res, true);
+      SELECTED_USERS.clear();
+      LAST_CHK_NAME = '';
+      load();
+    })
+    .withFailureHandler(e => {
+      if (btn) { btn.disabled = false; btn.textContent = '✅ 確認套用代碼'; }
+      showMsg('cm-msg', e.message, false);
+    })
+    .batchAssignCodes(items);
+}
+
+// ---- 複製貼上匯入教師 Email ----
+let EMAIL_IMPORT_ROWS = [];
+function openEmailModal() {
+  EMAIL_IMPORT_ROWS = [];
+  $('em-paste').value = '';
+  $('em-stats').textContent = '請貼上名單資料以預覽比對結果';
+  $('em-tbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:18px">尚無資料</td></tr>';
+  $('em-confirm-btn').disabled = true;
+  $('em-confirm-btn').textContent = '✅ 確認匯入 (0)';
+  showMsg('em-msg', '', true);
+  $('email-modal').classList.add('open');
+  setTimeout(() => { if ($('em-paste')) $('em-paste').focus(); }, 20);
+}
+function closeEmailModal() {
+  $('email-modal').classList.remove('open');
+}
+function parsePastedEmails() {
+  const raw = ($('em-paste').value || '').trim();
+  if (!raw) {
+    EMAIL_IMPORT_ROWS = [];
+    renderEmailImportRows();
+    return;
+  }
+  const byCode = new Map();
+  const byName = new Map();
+  (DATA.users || []).forEach(u => {
+    if (u.code) byCode.set(String(u.code).trim().toUpperCase(), u);
+    const arr = byName.get(u.name) || [];
+    arr.push(u);
+    byName.set(u.name, arr);
+  });
+
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const parsed = [];
+  lines.forEach((line, idx) => {
+    const parts = line.includes('\t')
+      ? line.split('\t').map(s => s.trim()).filter(Boolean)
+      : (line.includes(',') || line.includes('，'))
+        ? line.split(/[,，]/).map(s => s.trim()).filter(Boolean)
+        : line.split(/\s+/).map(s => s.trim()).filter(Boolean);
+    const emailIdx = parts.findIndex(p => p.includes('@'));
+    if (idx === 0 && emailIdx < 0 && /^(姓名|教師|代碼|email|電子郵件|信箱)/i.test(parts[0])) return;
+    let key = '', email = '', noEmail = false;
+    if (emailIdx < 0) {
+      key = parts[0] || line;
+      email = '';
+      noEmail = true;
+    } else {
+      email = parts[emailIdx];
+      key = parts.find((_, i) => i !== emailIdx) || '';
+      if (!key) {
+        parsed.push({ key: email, email: '', status: 'bad', statusText: '缺少姓名／代碼', user: null, checked: false });
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        email = '';
+        noEmail = true;
+      }
+    }
+    let matched = byCode.get(key.toUpperCase()) || null;
+    let conflict = false;
+    if (!matched) {
+      const arr = byName.get(key) || [];
+      if (arr.length === 1) matched = arr[0];
+      else if (arr.length > 1) conflict = true;
+    }
+    if (conflict) {
+      parsed.push({ key, email, status: 'conflict', statusText: '同名衝突（請改用代碼）', user: null, checked: false });
+    } else if (!matched) {
+      parsed.push({ key, email, status: 'missing', statusText: noEmail ? '🆕 無 Email（可勾選僅建檔）' : '🆕 查無此人（可勾選新增）', user: null, newName: key, checked: false });
+    } else if (!canManageRow_(matched)) {
+      parsed.push({ key, email, status: 'locked', statusText: '🔒 無權修改管理員', user: matched, checked: false });
+    } else if (noEmail) {
+      parsed.push({ key, email: '', status: 'same', statusText: '已在系統中（無有效 Email）', user: matched, checked: false });
+    } else if ((matched.email || '').trim().toLowerCase() === email.toLowerCase()) {
+      parsed.push({ key, email, status: 'same', statusText: '與原 Email 相同', user: matched, checked: false });
+    } else if (!matched.email) {
+      parsed.push({ key, email, status: 'fill', statusText: '🟢 補齊空白', user: matched, checked: true });
+    } else {
+      parsed.push({ key, email, status: 'update', statusText: '🟡 覆蓋更新', user: matched, checked: true });
+    }
+  });
+  EMAIL_IMPORT_ROWS = parsed;
+  renderEmailImportRows();
+}
+function toggleAllEmailRows(flag) {
+  EMAIL_IMPORT_ROWS.forEach(r => {
+    if (flag) {
+      if (r.status === 'fill' || r.status === 'update') r.checked = true;
+    } else {
+      r.checked = false;
+    }
+  });
+  renderEmailImportRows();
+}
+function toggleAllMissingEmailRows(flag) {
+  EMAIL_IMPORT_ROWS.forEach(r => {
+    if (r.status === 'missing') r.checked = !!flag;
+  });
+  renderEmailImportRows();
+}
+function updateEmailConfirmBtn() {
+  const cnt = EMAIL_IMPORT_ROWS.filter(r => r.checked).length;
+  $('em-confirm-btn').disabled = (cnt === 0);
+  $('em-confirm-btn').textContent = `✅ 確認匯入 (${cnt})`;
+}
+function renderEmailImportRows() {
+  if (!EMAIL_IMPORT_ROWS.length) {
+    $('em-stats').textContent = '請貼上名單資料以預覽比對結果';
+    $('em-tbody').innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:18px">尚無資料</td></tr>';
+    updateEmailConfirmBtn();
+    return;
+  }
+  const cFill = EMAIL_IMPORT_ROWS.filter(r => r.status === 'fill').length;
+  const cUpd = EMAIL_IMPORT_ROWS.filter(r => r.status === 'update').length;
+  const cMiss = EMAIL_IMPORT_ROWS.filter(r => r.status === 'missing').length;
+  const cErr = EMAIL_IMPORT_ROWS.filter(r => r.status === 'conflict' || r.status === 'bad').length;
+  $('em-stats').innerHTML = `共解析 <b>${EMAIL_IMPORT_ROWS.length}</b> 筆：補齊空白 <b style="color:#15803d">${cFill}</b> 筆、覆蓋更新 <b style="color:#b45309">${cUpd}</b> 筆、查無此人 <b style="color:#1d4ed8">${cMiss}</b> 筆、衝突／錯誤 <b style="color:#b91c1c">${cErr}</b> 筆`;
+  $('em-tbody').innerHTML = EMAIL_IMPORT_ROWS.map((r, i) => {
+    const canPick = (r.status === 'fill' || r.status === 'update' || r.status === 'missing');
+    const who = r.user
+      ? `${r.user.code ? `<span class="u-subj" style="margin-left:0">[${esc(r.user.code)}]</span> ` : ''}<b>${esc(r.user.name)}</b>`
+      : (r.status === 'missing'
+          ? `<input type="text" value="${esc(r.newName || '')}" placeholder="輸入新增姓名" oninput="EMAIL_IMPORT_ROWS[${i}].newName=this.value">`
+          : '<span style="color:#94a3b8">—</span>');
+    const diff = r.user
+      ? (r.user.email ? `<span style="color:#64748b;text-decoration:line-through">${esc(r.user.email)}</span> → <b>${esc(r.email)}</b>` : `<b>${esc(r.email)}</b>`)
+      : (r.status === 'missing' ? `<b>${esc(r.email)}</b>` : esc(r.email || '—'));
+    return `<tr>
+      <td style="text-align:center">${canPick ? `<input type="checkbox" ${r.checked ? 'checked' : ''} onchange="EMAIL_IMPORT_ROWS[${i}].checked=this.checked;updateEmailConfirmBtn()">` : ''}</td>
+      <td>${esc(r.key)}</td>
+      <td>${who}</td>
+      <td style="word-break:break-all">${diff}</td>
+      <td>${esc(r.statusText)}</td>
+    </tr>`;
+  }).join('');
+  updateEmailConfirmBtn();
+}
+function confirmBatchEmails() {
+  const items = [];
+  for (const r of EMAIL_IMPORT_ROWS) {
+    if (!r.checked) continue;
+    if (r.user) {
+      items.push({ name: r.user.name, email: r.email, isNew: false });
+    } else if (r.status === 'missing') {
+      const nm = (r.newName || '').trim();
+      if (!nm) { showMsg('em-msg', `請填寫「${r.key}」要新增的人員姓名`, false); return; }
+      items.push({ name: nm, email: r.email, isNew: true });
+    }
+  }
+  if (!items.length) return;
+  const btn = $('em-confirm-btn');
+  if (btn) { btn.disabled = true; btn.textContent = '匯入中…'; }
+  google.script.run
+    .withSuccessHandler(res => {
+      if (btn) { btn.disabled = false; }
+      closeEmailModal();
+      showMsg('imp-msg', res, true);
+      load();
+    })
+    .withFailureHandler(e => {
+      if (btn) { btn.disabled = false; updateEmailConfirmBtn(); }
+      showMsg('em-msg', e.message, false);
+    })
+    .batchImportEmails(items);
+}
+
+load();
+</script>
+</body></html>

@@ -1,0 +1,68 @@
+<!-- 自動產生（tools/build.py）自 tools/pages/admin_edit.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>編輯申請單</title>
+    <!-- 注入：API 層（正式版設定 DAIDIAO_API_URL 後 mock 不會被使用）+ 前端商業邏輯 + 共用畫面功能 -->
+    <script src="js/config.js"></script>
+    <script src="mock/gas-shim.js"></script>
+    <script src="mock/seed-data.js"></script>
+    <script src="mock/gas-bundle.js"></script>
+    <script src="mock/mock-backend.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/logic/shared.gen.js"></script>
+    <script src="js/logic/store.js"></script>
+    <script src="js/logic/templates.js"></script>
+    <script src="js/logic/app.js"></script>
+    <script src="js/gas-compat.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/standalone-bar.js"></script>
+    <link rel="stylesheet" href="css/glass-theme.css">
+    <script src="js/theme.js"></script>
+
+<link rel="stylesheet" href="css/admin-extra.css">
+</head><body><div class="wrap">
+<a class="back" href="index.html">← 回首頁</a>
+<h1>✏️ 編輯申請單（管理員）</h1>
+<div class="sub">可直接修改調課或代課申請（或紀錄）的任一欄位；每次修改都會寫入「修改紀錄」（誰、何時、哪個欄位、原值→新值）。</div>
+<div class="card"><div class="row">單號：<input id="serial" placeholder="例：A11511001 或 B11511002-01"><button onclick="load()">讀取</button>
+<button class="gray" onclick="showLog()">只看修改紀錄</button></div></div>
+<div class="card" id="form-card" style="display:none"><div id="form-title"></div><div class="grid2" id="form"></div>
+<div class="row" style="margin-top:12px"><button class="green" onclick="save()">儲存修改</button><span id="msg" class="msg"></span></div></div>
+<div class="card"><b>修改紀錄</b><div id="log" class="sub">輸入單號後顯示</div></div>
+</div>
+<script>
+let rec = null;
+const $ = (id) => document.getElementById(id), esc = DaidiaoUI.esc;
+function fail(e) { $('msg').className = 'msg err'; $('msg').textContent = e.message; }
+function load() {
+  const s = $('serial').value.trim(); if (!s) return;
+  google.script.run.withSuccessHandler(r => {
+    rec = r; if (!r) { $('form-card').style.display = 'none'; alert('找不到單號'); return; }
+    $('form-card').style.display = ''; $('msg').textContent = '';
+    $('form-title').innerHTML = `<b>${esc(r.table)}</b>　單號 ${esc(r.serial)}<div class="sub">灰色欄位不可改；核取方塊欄位填 TRUE / FALSE。</div>` + (r.table === '代課申請' && r.fields.some(f => f.header === '公文確認' && f.value === 'TRUE') ? '<div class="dd-fund-badge" style="display:inline-block;margin-top:6px;padding:2px 10px;border-radius:12px;background:#fdebd0;border:2px solid #e67e22;color:#c0392b;font-weight:bold">申請人勾選：公費派代</div>' : '');   // [修正] 申請人勾選公費派代 → 醒目標示
+    $('form').innerHTML = r.fields.map((f, i) => `<label>${esc(f.header)}</label>` + (f.isBool
+      ? `<select data-i="${i}" ${f.locked ? 'disabled' : ''}><option ${f.value === 'TRUE' ? 'selected' : ''}>TRUE</option><option ${f.value !== 'TRUE' ? 'selected' : ''}>FALSE</option></select>`
+      : `<input data-i="${i}" value="${esc(f.value)}" ${f.locked ? 'disabled' : ''}>`)).join('');
+    $('form').querySelectorAll('[data-i]').forEach(el => el.oninput = el.onchange = () => el.classList.toggle('changed', el.value !== rec.fields[+el.dataset.i].value));
+    showLog();
+  }).withFailureHandler(fail).getEditableRecord(s);
+}
+function save() {
+  const ch = {}, orig = {};
+  $('form').querySelectorAll('[data-i]').forEach(el => { const f = rec.fields[+el.dataset.i]; if (!f.locked && el.value !== f.value) { ch[f.header] = f.isBool ? el.value === 'TRUE' : el.value; orig[f.header] = f.value; } });
+  if (!Object.keys(ch).length) { $('msg').textContent = '沒有任何變更'; return; }
+  google.script.run.withSuccessHandler(r => { $('msg').className = 'msg ' + (r.warnings && r.warnings.length ? 'err' : 'ok'); $('msg').style.whiteSpace = 'pre-line'; $('msg').textContent = r.message; if (r.warnings && r.warnings.length) alert(r.message); load(); })
+    .withFailureHandler(fail).updateApplication(rec.table, rec.serial, ch, orig);
+}
+function showLog() {
+  const s = $('serial').value.trim();
+  google.script.run.withSuccessHandler(list => {
+    $('log').innerHTML = list.length ? `<table><tr><th>時間</th><th>操作者</th><th>工作表</th><th>單號</th><th>欄位</th><th>原值</th><th>新值</th><th>說明</th></tr>` +
+      list.map(l => `<tr><td>${esc(l.time)}</td><td>${esc(l.user)}</td><td>${esc(l.sheet)}</td><td>${esc(l.serial)}</td><td>${esc(l.field)}</td><td>${esc(l.oldVal)}</td><td>${esc(l.newVal)}</td><td>${esc(l.note)}</td></tr>`).join('') + '</table>' : '（沒有紀錄）';
+  }).withFailureHandler(fail).getEditLog(s);
+}
+const q = new URLSearchParams(location.search).get('serial'); if (q) { $('serial').value = q; load(); }
+</script></body></html>

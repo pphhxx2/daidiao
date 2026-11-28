@@ -1,0 +1,1068 @@
+<!-- 自動產生（tools/build.py）自原始 Sub.txt；之後大修可直接改這個檔 -->
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>代課申請</title>
+    <!-- 注入：API 層（正式版設定 DAIDIAO_API_URL 後 mock 不會被使用）+ 前端商業邏輯 + 共用畫面功能 -->
+    <script src="js/config.js"></script>
+    <script src="mock/gas-shim.js"></script>
+    <script src="mock/seed-data.js"></script>
+    <script src="mock/gas-bundle.js"></script>
+    <script src="mock/mock-backend.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/logic/shared.gen.js"></script>
+    <script src="js/logic/store.js"></script>
+    <script src="js/logic/templates.js"></script>
+    <script src="js/logic/app.js"></script>
+    <script src="js/gas-compat.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/standalone-bar.js"></script>
+    <link rel="stylesheet" href="css/glass-theme.css">
+    <script src="js/theme.js"></script>
+
+    <!-- 原本的 <base target="_top"> 是 GAS iframe 用的，單機版移除 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+      /* --- CSS 樣式區 --- */
+      body { font-family: 'Noto Sans TC', sans-serif; background-color: #f4f6f9; padding: 20px; padding-bottom: 140px; color: #333; margin: 0; }
+      
+      .header-wrapper { position: relative; display: flex; justify-content: center; align-items: center; margin-bottom: 15px; }
+      .header-left { position: absolute; left: 0; }
+      h1 { text-align: center; color: #2c3e50; margin: 0; } 
+
+      .btn-back { background-color: #95a5a6; color: white; border: none; padding: 6px 15px; font-size: 14px; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; transition: 0.2s; }
+      .btn-back:hover { background-color: #7f8c8d; }
+
+      .notice-section { text-align: center; margin-bottom: 15px; }
+      .btn-notice { background-color: #e67e22; color: white; border: none; padding: 6px 15px; font-size: 14px; border-radius: 4px; cursor: pointer; margin-bottom: 10px; }
+      .btn-notice:hover { background-color: #d35400; }
+      .notice-content { display: none; background-color: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 15px; margin: 0 auto 15px auto; max-width: 800px; border-radius: 5px; text-align: left; line-height: 1.6; white-space: pre-wrap; }
+
+      .applicant-info { text-align: center; font-size: 1.1em; font-weight: bold; color: #2c3e50; margin-bottom: 20px; padding: 10px; background-color: #fdf2e9; border-radius: 5px; display: inline-block; position: relative; left: 50%; transform: translateX(-50%); }
+
+      .split-container { display: flex; gap: 20px; justify-content: center; align-items: flex-start; }
+      .panel { flex: 1; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); min-width: 450px; }
+      .search-box { text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #eee; }
+      
+      .leave-row { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; align-items: center; margin-bottom: 15px; background-color: #f8f9fa; padding: 10px; border-radius: 6px; }
+      .form-group { display: flex; align-items: center; gap: 5px; }
+      .form-group label { font-weight: bold; color: #555; white-space: nowrap; }
+      
+      input[type="date"], select, .input-other { padding: 6px 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; font-family: 'Noto Sans TC', sans-serif; color: #333; background-color: #fff; }
+      .input-other { width: 150px; display: none; margin-left: 5px; border-color: #e67e22; }
+
+      .input-group { display: flex; gap: 10px; justify-content: center; align-items: center; position: relative; z-index: 100; }
+      .autocomplete-wrapper { position: relative; width: 220px; }
+      input[type="text"] { padding: 8px 12px; width: 100%; font-size: 16px; border: 2px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+      
+      .remarks-section { max-width: 1000px; margin: 20px auto; padding: 0 20px; }
+      .remarks-label { font-weight: bold; display: block; margin-bottom: 5px; color: #2c3e50; }
+      .remarks-input { width: 100%; padding: 10px; font-size: 16px; border: 2px solid #bdc3c7; border-radius: 5px; box-sizing: border-box; font-family: 'Noto Sans TC', sans-serif; }
+      .remarks-input:focus { border-color: #e67e22; outline: none; }
+
+      .suggestions-list { position: absolute; top: 100%; left: 0; right: 0; border: 1px solid #ddd; border-top: none; background-color: white; max-height: 300px; overflow-y: auto; z-index: 999; display: none; border-radius: 0 0 4px 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: left; }
+      .suggestions-list div { padding: 10px; cursor: pointer; border-bottom: 1px solid #f1f1f1; }
+      .suggestions-list div:hover { background-color: #e9ecef; }
+      
+      table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      th, td { border: 1px solid #ccc; padding: 4px; text-align: center; vertical-align: middle; }
+      td { height: 65px; cursor: default; transition: all 0.2s; } 
+      
+      #body-A td:hover:not(.period-col):not(.lunch-cell) { background-color: #eaf2f8; cursor: pointer; }
+      #body-B td { cursor: default; }
+
+      .mirror-cell { background-color: #d6eaf8 !important; border: 3px dashed #3498db !important; opacity: 0.9; }
+      
+      th { background-color: #2c3e50; color: white; height: 40px; font-size: 0.9em; line-height: 1.3; }
+      .period-col { width: 50px; background-color: #ecf0f1; font-weight: bold; color: #2c3e50; cursor: default; }
+      .course-name { font-weight: bold; font-size: 1em; color: #2c3e50; line-height: 1.2; margin-bottom: 4px; pointer-events: none; }
+      .course-attr { font-size: 0.8em; color: #e74c3c; pointer-events: none; }
+      .class-name { font-size: 0.85em; color: #7f8c8d; background-color: #f8f9fa; border-radius: 4px; display: inline-block; padding: 1px 5px; pointer-events: none; }
+      .empty-hint { color: #aaa; font-size: 0.9em; } 
+
+      .lunch-row td { background-color: #dff9fb; font-weight: bold; color: #535c68; height: 35px; letter-spacing: 2px; cursor: default; }
+      
+      .action-bar { position: fixed; bottom: 0; left: 0; width: 100%; background-color: #2c3e50; color: white; padding: 15px; text-align: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.2); z-index: 1000; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .btn-submit { background-color: #e67e22; color: white; border: none; padding: 10px 30px; font-size: 1.2em; border-radius: 5px; cursor: pointer; font-weight: bold; box-shadow: 0 4px 0 #d35400; transition: transform 0.1s; }
+      .btn-submit:active { transform: translateY(4px); box-shadow: none; }
+      .btn-submit:disabled { background-color: #95a5a6; box-shadow: none; cursor: not-allowed; }
+      .status-msg { font-size: 1.1em; min-height: 1.5em; color: #f1c40f; font-weight: bold; }
+      .loading { display: none; text-align: center; margin: 20px; color: #666; }
+      .error { color: red; text-align: center; margin-top: 10px; font-size: 0.9em; }
+
+      .disabled-cell { background-color: #f5f5f5 !important; color: #ccc !important; pointer-events: none; cursor: not-allowed; border: 1px solid #eee !important; }
+      .highlight-day { background-color: #e8f3fb !important; border: 2px solid #3498db !important; position: relative; z-index: 1; }
+      .selected-cell { background-color: #fadbd8 !important; border: 3px solid #e74c3c !important; box-shadow: 0 0 10px rgba(231, 76, 60, 0.4); position: relative; z-index: 10 !important; }
+      
+      @media (max-width: 768px) {
+        .header-wrapper { flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        .header-left { position: static; width: 100%; text-align: left; }
+        .split-container { flex-direction: column; align-items: stretch; }
+        .panel { min-width: auto; }
+      }
+
+      /* ★★★ 新增：切換模式按鈕 ★★★ */
+      .btn-switch-mode {
+        background-color: #9b59b6; /* 紫色，區別於一般的藍色/橘色 */
+        color: white;
+        text-decoration: none;
+        padding: 8px 15px;
+        border-radius: 20px; /* 圓角膠囊狀 */
+        font-size: 0.9em;
+        font-weight: bold;
+        box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+        transition: all 0.2s;
+        display: inline-block;
+      }
+      
+      .btn-switch-mode:hover {
+        background-color: #8e44ad;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+      }
+
+      /* --- 新增：可點擊的表頭樣式 --- */
+      .clickable-header { 
+        cursor: pointer; 
+        transition: background-color 0.2s; 
+      }
+      .clickable-header:hover { 
+        background-color: #34495e; /* 滑鼠移過去稍微變亮 */
+        color: #f1c40f;            /*文字變黃色提示*/
+      }
+
+      /* 手機版適配 (原本的 header-wrapper 已經有 flex-direction: column) */
+      /* 我們需要確保右側按鈕在手機上不會跑版 */
+      @media (max-width: 768px) {
+        /* ... (原本的設定) ... */
+        .header-wrapper { flex-direction: column; gap: 15px; margin-bottom: 25px; } /* gap 稍微加大 */
+        
+        /* 讓右側按鈕在手機版時置中顯示，而不是黏在右邊 */
+        .header-wrapper > div[style*="position: absolute; right: 0;"] {
+           position: static !important;
+           margin-top: 5px;
+        }
+      }
+      
+    </style>
+  </head>
+  <body>
+    
+    <div class="header-wrapper">
+        <div class="header-left">
+             <a href="index.html" class="btn-back">⬅ 回首頁</a>
+        </div>
+        
+        <h1>平鎮高中代課申請系統</h1>
+        
+        <div style="position: absolute; right: 0;">
+             <a href="index.html?page=batch_sub" class="btn-switch-mode">
+                🚀 切換至批量申請 (多堂)
+             </a>
+        </div>
+    </div>
+
+    <div class="notice-section">
+      <button class="btn-notice" onclick="toggleNotice()">[注意事項]</button>
+      <div id="notice-content" class="notice-content">載入中...</div>
+    </div>
+
+    <div class="applicant-info">申請教師：<span id="current-teacher-name">讀取中...</span></div>
+
+    <div class="split-container">
+      <div class="panel" id="panel-A">
+        <div class="search-box">
+          <label style="display:block; margin-bottom:5px; font-weight:bold; font-size:1.1em; color:#2c3e50;">請假教師 (原授課)</label>
+          
+          <div class="leave-row">
+            <div class="form-group">
+              <label>日期：</label>
+              <input type="date" id="date-A" onchange="handleDateChange()">
+            </div>
+            
+            <div class="form-group">
+              <label>假別：</label>
+              <select id="leave-type" onchange="handleLeaveTypeChange()">
+                <option value="">讀取中...</option>
+              </select>
+              <input type="text" id="leave-type-other" class="input-other" placeholder="請輸入其它事由">
+            </div>
+          </div>
+
+          <div class="input-group">
+            <div class="autocomplete-wrapper">
+              <input type="text" id="input-A" placeholder="點擊選擇或輸入..." autocomplete="off">
+              <div id="list-A" class="suggestions-list"></div>
+            </div>
+          </div>
+          <div id="error-A" class="error"></div>
+        </div>
+        <div id="loading-A" class="loading">查詢中...</div>
+        <div id="container-A" style="display:none;">
+          <h2 id="title-A"></h2>
+          <table>
+            <thead><tr><th class="period-col">節</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th></tr></thead>
+            <tbody id="body-A"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-B">
+        <div class="search-box">
+          <label style="display:block; margin-bottom:5px; font-weight:bold; font-size:1.1em; color:#e67e22;">代課教師</label>
+          
+          <div class="leave-row" style="visibility: hidden;">
+             <div class="form-group"><label>日期：</label><input type="date"></div>
+          </div>
+
+          <div class="input-group">
+            <div class="autocomplete-wrapper">
+              <input type="text" id="input-B" placeholder="點擊選擇或輸入..." autocomplete="off">
+              <div id="list-B" class="suggestions-list"></div>
+            </div>
+          </div>
+          <div id="error-B" class="error"></div>
+        </div>
+        <div id="loading-B" class="loading">查詢中...</div>
+        <div id="container-B" style="display:none;">
+          <h2 id="title-B"></h2>
+          <table>
+            <thead><tr><th class="period-col">節</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th></tr></thead>
+            <tbody id="body-B"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="remarks-section">
+      <label class="remarks-label" for="remarks">代課備註：</label>
+      <input type="text" id="remarks" class="remarks-input" placeholder="若有其它備註事項請在此填寫(選填)">
+      <div id="contact-info" style="margin-top: 8px; font-size: 0.9em; color: #666; text-align: right;">載入中...</div>
+    </div>
+
+    <div class="action-bar">
+      <div id="message-area" class="status-msg">請先選擇請假教師與課程，再指定代課教師</div>
+      <button id="submit-btn" class="btn-submit" onclick="submitSub()" disabled>送出代課申請</button>
+    </div>
+
+    <script>
+      let allTeachers = [];
+      let selectionA = null;
+      let teacherBName = null;
+      let cachedScheduleA = null;
+
+      window.onload = function() {
+        // 1. 初始化日期與其它選單
+        initDatePickers();
+        google.script.run.withSuccessHandler(initTeachers).getTeacherList();
+        google.script.run.withSuccessHandler(renderNotice).getSubstituteNotice(); // 注意這裡原本是 getSubstituteNotice
+        google.script.run.withSuccessHandler(populateLeaveTypes).getLeaveTypes();
+        google.script.run.withSuccessHandler(renderContact).getContactInfo();
+
+        // 2. ★關鍵修改★：抓取登入者身分，成功後「才」填入搜尋框並查課表
+        google.script.run.withSuccessHandler(function(info) {
+             if (info && info.name) {
+                 // (A) 更新上方的申請人顯示
+                 const nameSpan = document.getElementById('current-teacher-name');
+                 if (nameSpan) nameSpan.textContent = info.name;
+
+                 // (B) 自動填入左側搜尋框
+                 const inputA = document.getElementById('input-A');
+                 if (inputA) {
+                     inputA.value = info.name; // 填入名字
+                     searchSchedule('A');      // ★拿到名字後，立刻觸發搜尋
+                 }
+             }
+        }).getLoginInfo();
+      };
+
+      function populateLeaveTypes(types) {
+        const select = document.getElementById('leave-type');
+        select.innerHTML = ""; 
+        
+        // ★★★ 新增：加入預設空白選項 (請選擇假別) ★★★
+        // disabled selected hidden 組合確保：
+        // 1. 一進來顯示這行
+        // 2. 點開選單後不能再選這行 (強迫選別的)
+        // 3. 值是空字串，如果沒選直接送出會被擋下 (submitSub 裡有檢查)
+        const defaultOption = document.createElement('option');
+        defaultOption.value = "";
+        defaultOption.textContent = "請選擇假別...";
+        defaultOption.disabled = true;
+        defaultOption.selected = true;
+        defaultOption.hidden = true;
+        select.appendChild(defaultOption);
+
+        // 產生原本的假別清單
+        types.forEach(type => {
+          const option = document.createElement('option');
+          option.value = type;
+          option.textContent = type;
+          select.appendChild(option);
+        });
+
+        // 產生「其它」選項
+        const otherOption = document.createElement('option');
+        otherOption.value = "other";
+        otherOption.textContent = "其它";
+        select.appendChild(otherOption);
+      }
+
+      function handleLeaveTypeChange() {
+        const select = document.getElementById('leave-type');
+        const otherInput = document.getElementById('leave-type-other');
+        if (select.value === "other") {
+          otherInput.style.display = "block";
+          otherInput.focus();
+        } else {
+          otherInput.style.display = "none";
+          otherInput.value = ""; 
+        }
+      }
+
+      // [修正] 換日期：原地更新，不隱藏課表、不清空畫面。同一週 → 用已載入的資料直接重畫；換週 → 兩側課表在原位更新。
+      //        已選的課若還是同一天（星期）就保留，否則取消（只有選定的那一天可以點）。
+      function handleDateChange() {
+        updateTableHeaders('A');
+        const nameA = DaidiaoUI.teacherName('A');
+        if (!nameA) return;
+        const dateVal = document.getElementById('date-A').value;
+        const newDay = DaidiaoUI.dayIndex(dateVal);
+        if (selectionA && selectionA.day !== newDay) selectionA = null;
+        else if (selectionA) selectionA.dateString = getCellDateStr(selectionA.day);
+        const cachedA = DaidiaoUI.cachedFor('A', dateVal, nameA);
+        if (cachedA) { renderSchedule(cachedA, 'A', nameA); updateStatus(); return; }
+        DaidiaoUI.refreshSchedule('A', nameA, dateVal, (d) => { cachedScheduleA = d; renderSchedule(d, 'A', nameA); updateStatus(); }, (err) => showError(err, 'A'));
+        if (teacherBName) DaidiaoUI.refreshSchedule('B', teacherBName, dateVal, (d) => renderSchedule(d, 'B', teacherBName), () => {});
+      }
+
+      function toggleNotice() {
+        const content = document.getElementById('notice-content');
+        content.style.display = (content.style.display === "none" || content.style.display === "") ? "block" : "none";
+      }
+
+      function renderNotice(text) {
+        document.getElementById('notice-content').innerHTML = text || "暫無注意事項";
+      }
+
+      function initDatePickers() {
+        const today = new Date();
+        const dateStr = today.toLocaleDateString('en-CA'); 
+        const dateA = document.getElementById('date-A');
+        DaidiaoUI.mountDateRequired([dateA]);   // [修正] 不預設日期：使用者一定要自己選（點開時從今天開始）
+        updateTableHeaders('A');
+      }
+
+      function updateTableHeaders(source) {
+        const dateInput = document.getElementById('date-A');
+        const parts = dateInput.value.split('-');
+        if (parts.length !== 3) return;
+
+        // 計算該週的星期一 (基準點)
+        const selectedDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        const day = selectedDate.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day; 
+        const monday = new Date(selectedDate);
+        monday.setDate(selectedDate.getDate() + diffToMonday);
+
+        ['A', 'B'].forEach(side => {
+            const ths = document.querySelectorAll(`#panel-${side} table thead th`);
+            const weekDays = ['一', '二', '三', '四', '五'];
+            
+            for (let i = 0; i < 5; i++) {
+                const currentDay = new Date(monday);
+                currentDay.setDate(monday.getDate() + i);
+                
+                const month = currentDay.getMonth() + 1;
+                const date = currentDay.getDate();
+                const dateStr = `${month}/${date}`;
+                
+                // 產生 YYYY-MM-DD 格式 (給 input 用)
+                const yyyy = currentDay.getFullYear();
+                const mm = (month).toString().padStart(2, '0');
+                const dd = (date).toString().padStart(2, '0');
+                const isoDate = `${yyyy}-${mm}-${dd}`;
+
+                const th = ths[i+1];
+                if(th) {
+                    th.innerHTML = `星期${weekDays[i]}<br><span style="font-size:0.85em; font-weight:normal;">${dateStr}</span>`;
+                    
+                    // ★★★ 新增：左側 (A) 的標題加入點擊切換功能 ★★★
+                    if (side === 'A') {
+                        th.classList.add('clickable-header');
+                        th.onclick = function() {
+                            // 1. 更新日期欄位
+                            document.getElementById('date-A').value = isoDate;
+                            // 2. 觸發更新邏輯 (這會自動呼叫 cache 重繪，無縫切換)
+                            handleDateChange();
+                        };
+                        
+                        // 視覺提示：如果是目前選中的日期，可以加個底色 (選用)
+                        if (dateInput.value === isoDate) {
+                            th.style.borderBottom = "4px solid #e67e22";
+                        } else {
+                            th.style.borderBottom = "none";
+                        }
+                    }
+                }
+            }
+        });
+      }
+
+      function getCellDateStr(dayIndex) {
+        const dateInput = document.getElementById('date-A');
+        const parts = dateInput.value.split('-');
+        if (parts.length !== 3) return "";
+        const selectedDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        const day = selectedDate.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        const monday = new Date(selectedDate);
+        monday.setDate(selectedDate.getDate() + diffToMonday);
+        const targetDate = new Date(monday);
+        targetDate.setDate(monday.getDate() + dayIndex);
+        const month = targetDate.getMonth() + 1;
+        const date = targetDate.getDate();
+        const weekDayMap = ['(一)', '(二)', '(三)', '(四)', '(五)'];
+        return `${month}/${date}${weekDayMap[dayIndex]}`;
+      }
+
+      function initTeachers(names) {
+        allTeachers = names;
+        setupAutocomplete('input-A', 'list-A', 'A');
+        setupAutocomplete('input-B', 'list-B', 'B');
+      }
+
+      function setupAutocomplete(inputId, listId, side) {
+        const input = document.getElementById(inputId);
+        const list = document.getElementById(listId);
+        function showList(filterText = "") {
+          list.innerHTML = "";
+          const matches = allTeachers.filter(name => name.toLowerCase().includes(filterText.toLowerCase()));
+          if (matches.length === 0) { list.style.display = "none"; return; }
+          matches.forEach(name => {
+            const item = document.createElement("div");
+            item.textContent = name;
+            item.onclick = function() { 
+                input.value = name; 
+                list.style.display = "none"; 
+                searchSchedule(side); 
+            };
+            list.appendChild(item);
+          });
+          list.style.display = "block";
+        }
+        input.onfocus = () => showList(input.value);
+        input.oninput = () => showList(input.value);
+        document.addEventListener('click', (e) => { if (e.target !== input && e.target !== list) list.style.display = "none"; });
+        input.addEventListener("keypress", (e) => { if (e.key === "Enter") { list.style.display = "none"; searchSchedule(side); } });
+      }
+
+      function searchSchedule(side) {
+        const inputId = 'input-' + side;
+        const name = document.getElementById(inputId).value.trim();
+        
+        if (side === 'A') {
+            selectionA = null;
+            cachedScheduleA = null; // ★ 新查詢前，先清空舊快取
+        }
+        if (side === 'B') teacherBName = name;
+
+        updateStatus();
+        clearHighlights();
+
+        document.getElementById('error-' + side).textContent = '';
+        if (!name) return;
+
+        document.getElementById('loading-' + side).style.display = 'block';
+        document.getElementById('container-' + side).style.display = 'none';
+
+        google.script.run
+          .withSuccessHandler((data) => {
+              // ★★★ 修改處：如果是查 A 老師，就把資料存起來 ★★★
+              if (side === 'A') {
+                  cachedScheduleA = data;
+              }
+              renderSchedule(data, side, name);
+          })
+          .withFailureHandler((err) => {
+              if (side === 'B') {
+                  renderEmptyTable(side, name);
+              } else {
+                  showError(err, side);
+              }
+          })
+          .getTeacherSchedule(name, (document.getElementById('date-A') || {}).value || '');   // [需求#5] 帶日期
+      }
+
+      function renderSchedule(scheduleData, side, teacherName) {
+        document.getElementById('loading-' + side).style.display = 'none';
+        document.getElementById('container-' + side).style.display = 'block';
+        document.getElementById('title-' + side).textContent = teacherName + " 老師課表";
+        updateTableHeaders('A'); 
+
+        const tbody = document.getElementById('body-' + side);
+        tbody.innerHTML = ''; 
+
+        for (let i = 0; i < 4; i++) { createRow(tbody, i, scheduleData[i], side); }
+        const lunchRow = document.createElement('tr');
+        lunchRow.className = 'lunch-row';
+        lunchRow.innerHTML = `<td class="lunch-cell">午</td><td colspan="5" class="lunch-cell">午休</td>`;
+        tbody.appendChild(lunchRow);
+        for (let i = 4; i < 8; i++) { createRow(tbody, i, scheduleData[i], side); }
+        DaidiaoUI.afterRender(side, teacherName, scheduleData, document.getElementById('date-A').value, [['A', selectionA]]);   // [修正] 重畫後補回選取框/對應框
+      }
+
+      function renderEmptyTable(side, teacherName) {
+        document.getElementById('loading-' + side).style.display = 'none';
+        document.getElementById('container-' + side).style.display = 'block';
+        document.getElementById('title-' + side).textContent = teacherName + " (無課表資料)";
+        updateTableHeaders('A');
+
+        const tbody = document.getElementById('body-' + side);
+        tbody.innerHTML = ''; 
+
+        for (let i = 0; i < 4; i++) { createEmptyRow(tbody, i); }
+        const lunchRow = document.createElement('tr');
+        lunchRow.className = 'lunch-row';
+        lunchRow.innerHTML = `<td class="lunch-cell">午</td><td colspan="5" class="lunch-cell">午休</td>`;
+        tbody.appendChild(lunchRow);
+        for (let i = 4; i < 8; i++) { createEmptyRow(tbody, i); }
+      }
+
+      function createEmptyRow(tbody, periodIndex) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('td');
+        th.className = 'period-col';
+        th.textContent = periodIndex + 1;
+        tr.appendChild(th);
+        for(let i=0; i<5; i++) {
+            const td = document.createElement('td');
+            td.innerHTML = '<span class="empty-hint">-</span>';
+            td.dataset.day = i;
+            td.dataset.period = periodIndex;
+            tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+
+      function createRow(tbody, periodIndex, rowData, side) {
+        const tr = document.createElement('tr');
+        
+        const th = document.createElement('td');
+        th.className = 'period-col';
+        th.textContent = periodIndex + 1;
+        tr.appendChild(th);
+
+        let targetDayIndex = -1;
+        if (side === 'A') {
+            const dateInput = document.getElementById('date-A');
+            if (dateInput && dateInput.value) {
+                const selectedDate = new Date(dateInput.value);
+                const day = selectedDate.getDay(); 
+                targetDayIndex = (day >= 1 && day <= 5) ? (day - 1) : -1;
+            }
+        }
+
+        rowData.forEach((cell, dayIndex) => {
+          const td = document.createElement('td');
+          td.dataset.day = dayIndex;
+          td.dataset.period = periodIndex;
+          
+          /* --- 修改處：移除 if(targetDayIndex !== -1) 的外層判斷 --- */
+          if (side === 'A') {
+              if (dayIndex !== targetDayIndex) {
+                  td.classList.add('disabled-cell'); 
+              } else {
+                  td.classList.add('highlight-day'); 
+              }
+          }
+
+          let displayText = "-";
+          let displayClass = "";
+          let displayAttr = ""; 
+
+          if (cell.course) {
+            let html = `<div class="course-name">${cell.course}`;
+            if (cell.attr) {
+                html += `<span class="course-attr">(${cell.attr})</span>`;
+                displayAttr = cell.attr;
+            }
+            html += `</div>`;
+            if (cell.className) { 
+                html += `<div class="class-name">${cell.className}</div>`; 
+                displayClass = cell.className; 
+            }
+            td.innerHTML = html;
+            displayText = cell.course;
+          } else { 
+            td.innerHTML = "-"; 
+            displayText = "空堂"; 
+            /* --- 修改處：同樣移除外層判斷，確保假日也會變灰 --- */
+            if (side === 'A' && dayIndex !== targetDayIndex) {
+                td.style.backgroundColor = "#fafafa";
+            }
+          }
+          
+          if (side === 'A') {
+             if (!td.classList.contains('disabled-cell')) {
+                 td.onclick = function() { 
+                     handleCellClick(td, dayIndex, periodIndex, displayText, displayClass, displayAttr); 
+                 };
+                 td.style.cursor = "pointer";
+             }
+          }
+          
+          DaidiaoUI.decorateCell(td, cell);   // [需求#5][需求#3] 調代課 / 班會社團註記
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      }
+
+      function handleCellClick(tdElement, day, period, courseName, className, attr) {
+        const containerA = document.getElementById('container-A');
+        containerA.querySelectorAll('.selected-cell').forEach(el => el.classList.remove('selected-cell'));
+        
+        const containerB = document.getElementById('container-B');
+        if(containerB) containerB.querySelectorAll('.mirror-cell').forEach(el => el.classList.remove('mirror-cell'));
+
+        tdElement.classList.add('selected-cell');
+
+        if(containerB) {
+            const mirrorTarget = containerB.querySelector(`td[data-day="${day}"][data-period="${period}"]`);
+            if (mirrorTarget) { mirrorTarget.classList.add('mirror-cell'); }
+        }
+
+        const dateStr = getCellDateStr(day);
+        const teacherAName = DaidiaoUI.teacherName('A');
+        selectionA = {
+          teacher: teacherAName,
+          day: day,       
+          period: period,
+          course: courseName,
+          className: className,
+          attr: attr,
+          dateString: dateStr
+        };
+
+        updateStatus();
+      }
+      
+      function clearHighlights() {
+        document.querySelectorAll('.selected-cell').forEach(el => el.classList.remove('selected-cell'));
+        document.querySelectorAll('.mirror-cell').forEach(el => el.classList.remove('mirror-cell'));
+      }
+
+      function formatSelectionInfo(sel) {
+        const dayMap = ['一', '二', '三', '四', '五'];
+        return `[${sel.teacher}-${sel.dateString}-星期${dayMap[sel.day]}第${sel.period + 1}節]`;
+      }
+
+      function updateStatus() {
+        const msgArea = document.getElementById('message-area');
+        const btn = document.getElementById('submit-btn');
+        
+        if (selectionA && teacherBName) {
+          const infoA = formatSelectionInfo(selectionA);
+          msgArea.textContent = `申請代課：${infoA} 由 [${teacherBName}] 代課`;
+          msgArea.style.color = "#e67e22"; 
+          msgArea.style.animation = ""; 
+          btn.textContent = "送出代課申請";    
+          btn.disabled = false;            
+        } else if (selectionA) {
+          msgArea.textContent = `已選擇課程：${formatSelectionInfo(selectionA)}，請指定代課教師`;
+          btn.disabled = true;
+        } else {
+          msgArea.textContent = "請先選擇請假教師與課程，再指定代課教師";
+          btn.disabled = true;
+        }
+      }
+
+      function submitSub() {
+        try {
+            const select = document.getElementById('leave-type');
+            let leaveType = select.value;
+            if (leaveType === "other") {
+                leaveType = document.getElementById('leave-type-other').value.trim();
+                if (!leaveType) {
+                    alert("請填寫其它假別名稱！");
+                    return;
+                }
+            } else if (!leaveType) {
+                alert("請選擇假別！");
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            const remarks = document.getElementById('remarks').value; 
+            const msgArea = document.getElementById('message-area');
+
+            btn.disabled = true;
+            btn.textContent = "資料送出中...";
+            
+            const dateValA = document.getElementById('date-A').value;
+            const dayMap = ['星期一', '星期二', '星期三', '星期四', '星期五'];
+            
+
+            // 1. 先抓取畫面上目前的申請人名字
+            const currentApplicant = document.getElementById('current-teacher-name').textContent;
+
+            const payload = {
+              applicant: currentApplicant, // <--- 改成變數
+              remarks: remarks, 
+              // ... (後面保持不變) 
+              leaveType: leaveType,
+              
+              teacherA: selectionA.teacher,
+              teacherB: teacherBName,
+              
+              dateA: dateValA, 
+              dayStrA: dayMap[selectionA.day], 
+              periodA: `第${selectionA.period + 1}節`,
+              
+              classA: selectionA.className || "",
+              courseA: selectionA.course,
+              attrA: selectionA.attr || "" 
+            };
+
+            google.script.run.withSuccessHandler((response) => {
+                msgArea.textContent = response;
+                msgArea.style.color = "#2ecc71"; 
+                btn.textContent = "申請完成";
+                DaidiaoUI.offerWithdraw(response);   // 送出成功後可撤回（未審核）
+            }).withFailureHandler((err) => {
+                if (DaidiaoUI.isCancelled(err)) { msgArea.textContent = "已取消送出"; msgArea.style.color = "#e74c3c"; btn.textContent = "送出代課申請"; btn.disabled = false; return; }   // [修正] 取消送出不是錯誤
+                msgArea.textContent = "後端錯誤：" + err.message;
+                msgArea.style.color = "#e74c3c";
+                btn.textContent = "重試";
+                btn.disabled = false;
+            }).recordSubRequest(payload); 
+
+        } catch (e) {
+            alert("發生錯誤：" + e.message);
+        }
+      }
+
+      function showError(error, side) {
+        document.getElementById('loading-' + side).style.display = 'none';
+        document.getElementById('error-' + side).textContent = "查無此人或錯誤";
+      }
+
+      function renderContact(info) {
+        document.getElementById('contact-info').innerHTML = 
+          `承辦人：${info.name} &nbsp;|&nbsp; 分機：${info.ext} &nbsp;|&nbsp; Email：<a href="mailto:${info.email}" style="color:#666;">${info.email}</a>`;
+      }
+
+    </script>
+    <!-- ===== include: ComponentFloatingBtn ===== -->
+<style>
+  /* --- 浮動按鈕 (維持不變) --- */
+  .floating-toolbar { position: fixed; bottom: 30px; right: 30px; display: flex; flex-direction: column; gap: 15px; z-index: 9999; animation: fadeIn 0.5s; }
+  .float-btn { width: 50px; height: 50px; background-color: #34495e; color: white; border-radius: 50%; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.3); cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 1.5em; text-decoration: none; transition: all 0.3s ease; position: relative; opacity: 0.9; }
+  .float-btn:hover { background-color: #2c3e50; transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0,0,0,0.4); opacity: 1; }
+  .float-btn.home { background-color: #e67e22; }
+  .float-btn.home:hover { background-color: #d35400; }
+  .float-btn.helper { background-color: #27ae60; } .float-btn.helper:hover { background-color: #2ecc71; }
+  .float-btn::after { content: attr(data-tooltip); position: absolute; right: 60px; background: rgba(0,0,0,0.8); color: white; padding: 5px 10px; border-radius: 4px; font-size: 0.85rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.2s; font-weight: bold; }
+  .float-btn:hover::after { opacity: 1; }
+  
+  /* Modal */
+  .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); z-index: 10000; display: none; justify-content: center; align-items: center; backdrop-filter: blur(2px); }
+  .modal-content { background: white; width: 95%; max-width: 800px; border-radius: 10px; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); position: relative; animation: slideUp 0.3s ease; max-height: 90vh; overflow-y: auto; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .close-modal { position: absolute; top: 10px; right: 15px; font-size: 1.5em; cursor: pointer; color: #999; z-index: 10; } .close-modal:hover { color: #333; }
+  .helper-header { margin-top:0; color:#2c3e50; border-bottom:2px solid #27ae60; padding-bottom:10px; margin-bottom: 15px; }
+
+  /* 調課表格樣式 */
+  .helper-table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 10px; }
+  .helper-table th { background-color: #2c3e50; color: white; font-size: 0.9em; padding: 8px 4px; }
+  .helper-table td { border: 1px solid #ddd; height: 60px; text-align: center; vertical-align: middle; padding: 2px; font-size: 0.85em; position: relative; }
+  .period-col { width: 40px; background-color: #ecf0f1; font-weight: bold; color: #2c3e50; }
+  .cell-active { background-color: #e8f8f5; cursor: pointer; border: 2px solid #2ecc71 !important; transition: 0.2s; } .cell-active:hover { background-color: #d1f2eb; transform: scale(1.02); box-shadow: 0 2px 8px rgba(46, 204, 113, 0.3); z-index: 5; }
+  .cell-empty { background-color: #f9f9f9; color: #ccc; cursor: default; }
+  .cell-teacher { font-weight: bold; color: #2c3e50; font-size: 1.1em; display: block; }
+  .cell-subject { font-size: 0.9em; color: #16a085; background: rgba(255,255,255,0.8); border-radius: 4px; padding: 1px 4px; display: inline-block; margin-top: 2px; }
+  .cell-tip { font-size: 0.75em; color: #27ae60; margin-top: 2px; display: block; }
+
+  /* ★★★ 新增：代課方塊清單樣式 ★★★ */
+  .sub-group-title { font-weight: bold; margin: 15px 0 8px 0; color: #555; padding-bottom: 5px; border-bottom: 1px solid #eee; display: flex; align-items: center; }
+  
+  /* 容器：橫向排列，自動換行 */
+  .sub-grid-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px; /* 方塊間距 */
+  }
+
+  /* 小方塊按鈕基本樣式 */
+  .sub-block-btn {
+    padding: 8px 12px;
+    border-radius: 5px;
+    font-size: 0.95em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    text-align: center;
+    min-width: 70px; /* 最小寬度，確保名字不被擠壓 */
+  }
+  
+  .sub-block-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+  }
+
+  /* 樣式 1: 同科 (紅/粉色系) */
+  .p1-block { background-color: #fff5f5; border-color: #ffcccc; color: #c0392b; }
+  .p1-block:hover { background-color: #ffe0e0; border-color: #ffb3b3; }
+
+  /* 樣式 2: 同班 (藍色系) */
+  .p2-block { background-color: #f0f8ff; border-color: #b3d9ff; color: #2980b9; }
+  .p2-block:hover { background-color: #e6f2ff; border-color: #99ccff; }
+
+  /* 樣式 3: 其他 (灰色系) */
+  .p3-block { background-color: #f9f9f9; border-color: #eee; color: #7f8c8d; }
+  .p3-block:hover { background-color: #eee; border-color: #ddd; color: #555; }
+
+  /* 展開按鈕 */
+  .btn-toggle-others { width: 100%; padding: 10px; background: #ecf0f1; border: none; color: #7f8c8d; cursor: pointer; margin-top: 15px; border-radius: 5px; font-weight: bold; } 
+  .btn-toggle-others:hover { background: #bdc3c7; color: white; }
+
+</style>
+
+<div class="floating-toolbar">
+  <button class="float-btn helper" onclick="checkAndOpenHelper()" data-tooltip="智慧找人">🤝</button>
+  <button class="float-btn" onclick="scrollToTop()" data-tooltip="回頂端">⬆️</button>
+  <a id="float-home-link" href="#" class="float-btn home" data-tooltip="回首頁">🏠</a>
+</div>
+
+<div id="helper-modal" class="modal-overlay">
+  <div class="modal-content">
+    <span class="close-modal" onclick="closeHelperModal()">&times;</span>
+    <h3 id="helper-title" class="helper-header">🤝 智慧小幫手</h3>
+    <div id="helper-status" style="margin-bottom: 10px; font-size: 0.95em; color: #555;">初始化中...</div>
+    <div id="helper-content-wrapper"></div>
+    <div id="helper-loading" style="display:none; text-align:center; padding: 50px; color:#999;">
+      <div style="font-size:2em; margin-bottom:10px;">⏳</div>
+      <div id="loading-text">正在掃描全校課表...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===========================================
+  // 設定區
+  // ===========================================
+  const SUB_CONFIG = {
+      dateInputId:   'date',       
+      periodInputId: 'period',     
+      subjectInputId:'course',     
+      classInputId:  'className',  
+      targetInputId: 'subTeacher'  
+  };
+
+  window.addEventListener('load', function() {
+    const existingBackBtn = document.querySelector('.btn-back');
+    const floatHomeLink = document.getElementById('float-home-link');
+    if (existingBackBtn && floatHomeLink) floatHomeLink.href = existingBackBtn.href;
+  });
+  function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+  // 核心入口：智慧判斷現在是哪一頁
+  function checkAndOpenHelper() {
+    // 抓取頁面標題來判斷
+    const titleEl = document.querySelector('h1');
+    const titleText = titleEl ? titleEl.textContent : "";
+
+    // === 情境 A：代課頁面 ===
+    if (titleText.includes("代課")) {
+        // 檢查是否已選課
+        if (typeof selectionA === 'undefined' || !selectionA) {
+            alert("💡 請先在課表上點選一堂「您想要請假」的課程！");
+            // 視覺提示
+            const el = document.getElementById('container-A');
+            if(el) {
+                el.style.transition = "box-shadow 0.3s";
+                el.style.boxShadow = "0 0 15px rgba(231, 76, 60, 0.6)";
+                setTimeout(() => el.style.boxShadow = "", 500);
+            }
+            return;
+        }
+        // 執行代課小幫手 (原本的函式)
+        openSubHelper();
+    } 
+    
+    // === 情境 B：調課頁面 ===
+    else if (titleText.includes("調課")) {
+        // ★ 關鍵：呼叫我們在調課頁面寫的新函式 (包含三角/雙向判斷)
+        if (typeof handleSmartSearchClick === 'function') {
+            handleSmartSearchClick();
+        } else {
+            // 防呆：萬一函式沒載入，用舊方法
+            if (typeof selectionA === 'undefined' || !selectionA) {
+                 alert("請先選擇一堂您要調出的課程 (左側)！");
+                 return;
+            }
+            openSwapHelper();
+        }
+    } 
+    
+    // === 情境 C：其他 ===
+    else {
+        alert("無法辨識目前頁面功能 (請確認標題包含 '代課' 或 '調課')");
+    }
+  }
+
+  function highlightElement(id) {
+     const el = document.getElementById(id);
+     if(el) {
+         el.style.transition = "box-shadow 0.3s";
+         el.style.boxShadow = "0 0 15px rgba(231, 76, 60, 0.6)";
+         setTimeout(() => el.style.boxShadow = "", 500);
+     }
+  }
+  function openHelperModal() { document.getElementById('helper-modal').style.display = 'flex'; }
+  function closeHelperModal() { document.getElementById('helper-modal').style.display = 'none'; }
+  document.getElementById('helper-modal').addEventListener('click', function(e) { if (e.target === this) closeHelperModal(); });
+
+  // --- 調課邏輯 ---
+  function openSwapHelper() {
+    openHelperModal();
+    document.getElementById('helper-title').textContent = "🤝 調課智慧媒合";
+    const dayMap = ['一','二','三','四','五'];
+    document.getElementById('helper-status').innerHTML = `針對 <strong>週${dayMap[selectionA.day]} 第${selectionA.period+1}節</strong>，系統建議：`;
+    runSwapSearch();
+  }
+  function runSwapSearch() {
+    const myName = document.getElementById('input-A').value;
+    const wrapper = document.getElementById('helper-content-wrapper');
+    const loading = document.getElementById('helper-loading');
+    wrapper.style.display = 'none'; loading.style.display = 'block';
+    document.getElementById('loading-text').textContent = "正在尋找可交換時段...";
+    google.script.run.withSuccessHandler(renderSwapTable).withFailureHandler(err => {
+       loading.style.display = 'none'; wrapper.innerHTML = "錯誤：" + err.message; wrapper.style.display = 'block';
+    }).findSwapSuggestions(myName, selectionA.day + 1, selectionA.period + 1, (document.getElementById('date-A') || {}).value || '');
+  }
+  function renderSwapTable(res) {
+    const wrapper = document.getElementById('helper-content-wrapper');
+    document.getElementById('helper-loading').style.display = 'none';
+    wrapper.style.display = 'block';
+    if (!res.success || !res.results || res.results.length === 0) {
+       wrapper.innerHTML = `<div style="padding:20px;text-align:center;color:#7f8c8d;">找不到交換對象</div>`; return;
+    }
+    let map = {}; res.results.forEach(it => map[`${it.swapDay}-${it.swapPeriod}`] = it);
+    let html = `<table class="helper-table"><thead><tr><th class="period-col">節</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th></tr></thead><tbody>`;
+    for (let p=1; p<=8; p++) {
+        html += `<tr><td class="period-col">${p}</td>`;
+        for (let d=1; d<=5; d++) {
+            const it = map[`${d}-${p}`];
+            if (it) html += `<td class="cell-active" onclick="applyToInputB('${it.name}')"><span class="cell-teacher">${it.name}</span><span class="cell-subject">${it.subject}</span><span class="cell-tip">點擊填入</span></td>`;
+            else html += `<td class="cell-empty">-</td>`;
+        }
+        html += `</tr>`;
+        if (p===4) html += `<tr style="background:#dff9fb;font-weight:bold;color:#535c68;"><td class="period-col">午</td><td colspan="5" align="center">午 休</td></tr>`;
+    }
+    html += `</tbody></table>`;
+    wrapper.innerHTML = html;
+  }
+
+  // --- 代課邏輯 ---
+  function openSubHelper() {
+    openHelperModal();
+    document.getElementById('helper-title').textContent = "🕵️ 代課智慧找人";
+    
+    // 使用 selectionA 變數
+    const s = selectionA;
+    const dayMap = ['一','二','三','四','五'];
+    document.getElementById('helper-status').innerHTML = `正在為 <strong>${s.dateString} 週${dayMap[s.day]} 第${s.period+1}節</strong> (${s.course}) 尋找代課...`;
+    
+    runSubSearch(s.day + 1, s.period + 1, s.course, s.className);
+  }
+
+  function runSubSearch(day, period, subject, cls) {
+    const wrapper = document.getElementById('helper-content-wrapper');
+    const loading = document.getElementById('helper-loading');
+    wrapper.style.display = 'none'; loading.style.display = 'block';
+    document.getElementById('loading-text').textContent = "正在篩選空堂名單...";
+    
+    google.script.run.withSuccessHandler(renderSubList).withFailureHandler(err => {
+         loading.style.display = 'none'; wrapper.innerHTML = "錯誤：" + err.message; wrapper.style.display = 'block';
+    }).findSubstituteCandidates(day, parseInt(period), subject, cls);
+  }
+
+  // ★★★ 修改處：改成小方塊渲染 ★★★
+  function renderSubList(res) {
+    const wrapper = document.getElementById('helper-content-wrapper');
+    document.getElementById('helper-loading').style.display = 'none';
+    wrapper.style.display = 'block';
+    if (!res.success) { wrapper.innerHTML = `<div style="padding:10px;color:red;">${res.message}</div>`; return; }
+    
+    const { priority1: p1, priority2: p2, priority3: p3 } = res.results;
+    if (p1.length===0 && p2.length===0 && p3.length===0) {
+        wrapper.innerHTML = `<div style="padding:20px;text-align:center;color:#999;">該時段全校都有課，無人可代。</div>`; return;
+    }
+
+    let html = "";
+
+    // 輔助函式：產生方塊區塊
+    // title: 標題, color: 顏色, list: 名單陣列, styleClass: 方塊樣式
+    const generateGridSection = (title, color, list, styleClass) => {
+        if(list.length === 0) return "";
+        let s = `<div class="sub-group-title" style="color:${color}; border-left-color:${color};">${title}</div>`;
+        s += `<div class="sub-grid-container">`;
+        list.forEach(t => {
+            // 方塊只顯示名字
+            s += `<div class="sub-block-btn ${styleClass}" onclick="applyToInputB('${t.name}')">${t.name}</div>`;
+        });
+        s += `</div>`;
+        return s;
+    };
+
+    // 1. 同科推薦 (紅色系)
+    html += generateGridSection("🔥 同科推薦", "#e74c3c", p1, "p1-block");
+
+    // 2. 同班任課 (藍色系)
+    html += generateGridSection("📘 同班任課", "#3498db", p2, "p2-block");
+
+    // 3. 其他空堂 (灰色系 - 預設摺疊)
+    if (p3.length > 0) {
+        html += `<div class="sub-group-title" style="color:#95a5a6; border-left-color:#95a5a6; margin-top:20px;">📋 其他空堂 (${p3.length}人)</div>`;
+        html += `<button class="btn-toggle-others" onclick="document.getElementById('p3-grid').style.display='flex';this.style.display='none';">展開顯示其他老師 ▼</button>`;
+        
+        // 隱藏的 grid
+        html += `<div id="p3-grid" class="sub-grid-container" style="display:none; margin-top:10px;">`;
+        p3.forEach(t => {
+            html += `<div class="sub-block-btn p3-block" onclick="applyToInputB('${t.name}')">${t.name}</div>`;
+        });
+        html += `</div>`;
+    }
+
+    wrapper.innerHTML = html;
+  }
+
+  // 統一使用此函式填入
+  function applyToInputB(name) {
+    closeHelperModal();
+    // 嘗試尋找代課頁面或調課頁面的輸入框 (通常都是 input-B)
+    const target = document.getElementById('input-B') || document.getElementById('subTeacher'); 
+    
+    if (target) {
+        target.value = name;
+        target.dispatchEvent(new Event('input'));
+        
+        // 如果是代課頁面，且有定義 searchSchedule，可以順便查他的課表
+        // 注意：代課頁面的 searchSchedule 需要參數 'B'
+        if(typeof searchSchedule === 'function') {
+            searchSchedule('B');
+        }
+    } else { 
+        alert("找不到填寫欄位 (input-B 或 subTeacher)"); 
+    }
+  }
+</script>
+<!-- ===== /include: ComponentFloatingBtn ===== -->
+  </body>
+</html>

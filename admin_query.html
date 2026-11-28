@@ -1,0 +1,492 @@
+<!-- 自動產生（tools/build.py）自原始 AdminQuery.txt；之後大修可直接改這個檔 -->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>代調課總表查詢</title>
+    <!-- 注入：API 層（正式版設定 DAIDIAO_API_URL 後 mock 不會被使用）+ 前端商業邏輯 + 共用畫面功能 -->
+    <script src="js/config.js"></script>
+    <script src="mock/gas-shim.js"></script>
+    <script src="mock/seed-data.js"></script>
+    <script src="mock/gas-bundle.js"></script>
+    <script src="mock/mock-backend.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/logic/shared.gen.js"></script>
+    <script src="js/logic/store.js"></script>
+    <script src="js/logic/templates.js"></script>
+    <script src="js/logic/app.js"></script>
+    <script src="js/gas-compat.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/standalone-bar.js"></script>
+    <link rel="stylesheet" href="css/glass-theme.css">
+    <link rel="stylesheet" href="css/admin-extra.css">
+    <script src="js/theme.js"></script>
+
+  <!-- 原本的 <base target="_top"> 是 GAS iframe 用的，單機版移除 -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans TC', sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+    
+    .container { max-width: 1100px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 20px; }
+    .header h2 { margin: 0; color: #2c3e50; }
+    
+    /* 搜尋列 */
+    .search-bar { background-color: #f8f9fa; padding: 16px 20px; border-radius: 8px; display: flex; flex-direction: column; align-items: stretch; gap: 12px; flex-wrap: nowrap; border: 1px solid #ddd; margin-bottom: 25px; box-sizing: border-box; max-width: 100%; overflow: visible; }
+    .dd-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; width: 100%; min-width: 0; }
+    .form-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    label { font-weight: bold; color: #555; font-size: 0.9em; }
+    input[type="date"], input[type="text"] { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; font-size: 1em; box-sizing: border-box; }
+    .dd-filter-keyword .form-group { flex-wrap: nowrap; width: 100%; }
+    #teacher-name { flex: 1 1 16em; min-width: 14em; width: 16em; max-width: 24em; }
+    
+    .btn { padding: 8px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; border: none; transition: 0.2s; text-decoration: none; display: inline-block; }
+    .btn-search { background-color: #3498db; color: white; height: 34px; padding: 6px 18px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; font-size: 14px; }
+    .btn-search:hover { background-color: #2980b9; }
+    #dd-limit-range-label { font-weight: 600; color: #555; font-size: 0.9em; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .search-bar.dd-dates-dimmed .dd-filter-dates { opacity: 0.45; transition: opacity 0.15s; }
+    .dd-query-hint { margin: -8px 0 16px; font-size: 0.88em; color: #7f8c8d; text-align: left; min-height: 1.2em; }
+    .btn-back { background-color: #95a5a6; color: white; }
+    .btn-back:hover { background-color: #7f8c8d; }
+
+    /* 區塊標題 */
+    .section-title { font-size: 1.3em; color: #e67e22; margin-top: 30px; margin-bottom: 15px; border-left: 5px solid #e67e22; padding-left: 10px; }
+    
+    /* 表格樣式 */
+    .table-responsive { overflow-x: auto; margin-bottom: 30px; border: 1px solid #eee; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; min-width: 800px; background: white; }
+    th { background-color: #2c3e50; color: white; padding: 12px; text-align: left; font-size: 0.95em; white-space: nowrap; }
+    /* ★ 新增排序按鈕樣式 */
+    .sortable { cursor: pointer; user-select: none; transition: background-color 0.2s; }
+    .sortable:hover { background-color: #34495e; }
+    .sort-icon { font-size: 0.8em; margin-left: 5px; color: #f1c40f; }
+    td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.95em; vertical-align: middle; }
+    tr:nth-child(even) { background-color: #fcfcfc; }
+    tr:hover { background-color: #f1f2f6; }
+
+    .tag {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 6.2em;
+      height: 26px;
+      padding: 0 6px;
+      border-radius: 4px;
+      font-size: 0.85em;
+      font-weight: bold;
+      white-space: nowrap;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .query-busy { opacity: 0.72; transition: opacity .16s ease; }
+    .table-responsive { transition: opacity .16s ease; }
+    .status-pass { background-color: #d5f5e3; color: #27ae60; } 
+    .status-fail { background-color: #fadbd8; color: #c0392b; } 
+    .status-wait { background-color: #fce8d2; color: #e67e22; } 
+    .status-cancel { background-color: #e5e8e8; color: #566573; } 
+
+    .serial-num { color: #888; font-family: monospace; font-size: 0.9em; white-space: nowrap; } 
+    .teacher-highlight { font-weight: bold; color: #2980b9; }
+    .no-data { text-align: center; padding: 30px; color: #999; font-style: italic; background: #fdfdfd; }
+
+    /* Loading 遮罩 */
+    .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 999; display: none; justify-content: center; align-items: center; flex-direction: column; }
+    .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 10px; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+  </style>
+</head>
+<body>
+
+  <div id="loading" class="loading-overlay">
+    <div class="spinner"></div>
+    <div id="loading-text" style="color:#555; font-weight:bold;">資料讀取中...</div>
+  </div>
+
+  <div class="container">
+    <div class="header">
+      <h2>🔍 教務處：代調課總表查詢</h2>
+      <a href="index.html" class="btn btn-back">⬅ 回首頁</a>
+    </div>
+
+    <div class="search-bar">
+      <div class="dd-filter-row dd-filter-dates">
+        <div class="form-group">
+          <label>開始日期：</label>
+          <input type="date" id="start-date">
+        </div>
+        <div class="form-group">
+          <label>結束日期：</label>
+          <input type="date" id="end-date">
+        </div>
+      </div>
+      <div class="dd-filter-row dd-filter-keyword">
+        <div class="form-group">
+          <label>關鍵字：</label>
+          <input type="text" id="teacher-name" placeholder="教師姓名或班級，例如：王小明、101">
+          <button type="button" class="btn btn-search" id="btn-keyword-search" onclick="doSearch()">搜尋</button>
+          <label id="dd-limit-range-label"><input type="checkbox" id="dd-limit-range" checked> 限目前日期範圍</label>
+        </div>
+      </div>
+    </div>
+    <p id="dd-query-hint" class="dd-query-hint" hidden></p>
+
+    <div class="section-title">📌 代課紀錄</div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th width="12%" class="sortable" onclick="sortData('sub', 'serial')">單號 <span id="sub-icon-serial" class="sort-icon">▼</span></th>
+            <th width="13%" class="sortable" onclick="sortData('sub', 'date')">日期與節次 <span id="sub-icon-date" class="sort-icon"></span></th>
+            <th width="9%">狀態</th>
+            <th width="15%">班級與科目</th>
+            <th width="8%">課程屬性</th> 
+            <th width="15%">原授課 ➞ 代課師</th>
+            <th width="14%">假別與備註</th>
+            <th width="14%">經費來源</th>
+          </tr>
+        </thead>
+        <tbody id="sub-tbody">
+          <tr><td colspan="8" class="no-data">尚無資料</td></tr> </tbody>
+      </table>
+    </div>
+
+    <div class="section-title">🔄 調課紀錄</div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th width="10%" class="sortable" onclick="sortData('swap', 'serial')">單號 <span id="swap-icon-serial" class="sort-icon">▼</span></th>
+            <th width="10%">狀態</th>
+            <th width="35%" class="sortable" onclick="sortData('swap', 'date')">👤 調課師 異動 (依日期排序) <span id="swap-icon-date" class="sort-icon"></span></th>
+            <th width="35%">👤 被調師 異動</th>
+            <th width="10%">備註</th>
+          </tr>
+        </thead>
+        <tbody id="swap-tbody">
+          <tr><td colspan="5" class="no-data">尚無資料</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <script>
+    // ★★★ 新增：儲存目前資料與排序狀態的全域變數 ★★★
+    let currentSubs = [];
+    let currentSwaps = [];
+    let sortStateSub = { field: 'serial', order: 'desc' };
+    let sortStateSwap = { field: 'serial', order: 'desc' };  
+
+    window.onload = function() {
+      // 預設帶入今天的日期 (修正時區問題，抓取本地時間)
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+      
+      document.getElementById('start-date').value = todayStr;
+      document.getElementById('end-date').value = todayStr;
+
+      const limitBox = document.getElementById('dd-limit-range');
+      if (limitBox && !limitBox.dataset.bound) {
+        limitBox.dataset.bound = '1';
+        limitBox.addEventListener('change', () => {
+          syncDateDim_();
+          const kw = (document.getElementById('teacher-name').value || '').trim();
+          if (kw) doSearch();
+        });
+      }
+      syncDateDim_();
+      
+      // 自動執行一次查詢
+      doSearch();
+    };
+
+    function showLoading(show) {
+      document.getElementById('loading').style.display = show ? 'flex' : 'none';
+    }
+
+    function getStatusTag(status) {
+      let statusClass = "status-wait";
+      const label = (window.DaidiaoUI && DaidiaoUI.statusLabel) ? DaidiaoUI.statusLabel(status) : status;
+      if ((window.DaidiaoUI && DaidiaoUI.isPassStatus) ? DaidiaoUI.isPassStatus(status) : String(status||'').includes("通過")) statusClass = "status-pass";
+      else if (String(status||'').includes("取消") || String(status||'').includes("作廢")) statusClass = "status-cancel";
+      else if ((window.DaidiaoUI && DaidiaoUI.isRejectStatus) ? DaidiaoUI.isRejectStatus(status) : (String(status||'').includes("未過") || /駁回|退回|退件/.test(String(status||'')))) statusClass = "status-fail";
+      return `<span class="tag ${statusClass}">${label}</span>`;
+    }
+
+    function dateScopeOn() {
+      const box = document.getElementById('dd-limit-range');
+      return !box || box.checked;
+    }
+    function formatRangeHint_(start, end) {
+      const a = String(start || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const b = String(end || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (a && b && a[1] === b[1]) return a[1] + '/' + a[2] + '/' + a[3] + '–' + b[2] + '/' + b[3];
+      const fmt = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? (m[1] + '/' + m[2] + '/' + m[3]) : v; };
+      return fmt(start) + '–' + fmt(end);
+    }
+    function updateQueryHint_(keyword, allDates, start, end, total) {
+      const el = document.getElementById('dd-query-hint');
+      if (!el) return;
+      const kw = String(keyword || '').trim();
+      if (!kw) { el.hidden = true; el.textContent = ''; return; }
+      el.hidden = false;
+      el.textContent = allDates
+        ? ('全部資料中符合『' + kw + '』的共 ' + total + ' 筆')
+        : (formatRangeHint_(start, end) + ' 中符合『' + kw + '』的共 ' + total + ' 筆');
+    }
+    function syncDateDim_() {
+      const bar = document.querySelector('.search-bar');
+      const box = document.getElementById('dd-limit-range');
+      if (bar && box) bar.classList.toggle('dd-dates-dimmed', !box.checked);
+    }
+    let fetchCache = { start: '', end: '', keyword: '', allDates: false, subs: null, swaps: null };
+    let searchSeq = 0;
+    function ymdOf_(v) {
+      const m = String(v || '').trim().match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      return m ? (m[1] + '-' + String(+m[2]).padStart(2,'0') + '-' + String(+m[3]).padStart(2,'0')) : '';
+    }
+    function rowInRange_(row, start, end, kind) {
+      const dates = kind === 'swap' ? [row.dateA, row.dateB] : [row.date];
+      return dates.some(d => { const x = ymdOf_(d); return x && x >= start && x <= end; });
+    }
+    function cacheCovers_(start, end, kw, allDates) {
+      if (!fetchCache.subs || !fetchCache.swaps) return false;
+      if ((fetchCache.keyword || '') !== (kw || '')) return false;
+      if (fetchCache.allDates) return true;
+      if (allDates) return false;
+      return !!(fetchCache.start && fetchCache.start <= start && fetchCache.end >= end);
+    }
+    function setQueryBusy_(on) {
+      document.querySelectorAll('.table-responsive').forEach(el => {
+        if (on) {
+          const h = el.offsetHeight;
+          if (h) el.style.minHeight = h + 'px';
+          el.classList.add('query-busy');
+        } else {
+          el.classList.remove('query-busy');
+          el.style.minHeight = '';
+        }
+      });
+    }
+    function applyFetched_(subs, swaps) {
+      currentSubs = subs || [];
+      currentSwaps = swaps || [];
+      sortStateSub = { field: 'serial', order: 'asc' };
+      sortStateSwap = { field: 'serial', order: 'asc' };
+      applySort('sub');
+      applySort('swap');
+      renderSubs(currentSubs);
+      renderSwaps(currentSwaps);
+      const last = window.__ddLastQuery || {};
+      const total = currentSubs.length + currentSwaps.length;
+      updateQueryHint_(last.keyword, last.allDates, last.start, last.end, total);
+    }
+
+    function doSearch() {
+      const start = document.getElementById('start-date').value;
+      const end = document.getElementById('end-date').value;
+      const teacherName = document.getElementById('teacher-name').value;
+
+      if (!start || !end) { alert("請選擇完整的日期區間"); return; }
+
+      syncDateDim_();
+
+      const kw = (teacherName || '').trim();
+      const allDates = !!(kw && !dateScopeOn());
+      const params = { start: start, end: end, teacherName: teacherName, allDates: allDates };
+      window.__ddLastQuery = { start, end, keyword: kw, allDates };
+
+      if (cacheCovers_(start, end, kw, allDates)) {
+        const subs = allDates ? (fetchCache.subs || []) : (fetchCache.subs || []).filter(r => rowInRange_(r, start, end, 'sub'));
+        const swaps = allDates ? (fetchCache.swaps || []) : (fetchCache.swaps || []).filter(r => rowInRange_(r, start, end, 'swap'));
+        applyFetched_(subs, swaps);
+        return;
+      }
+
+      const seq = ++searchSeq;
+      setQueryBusy_(true);
+      google.script.run
+        .withSuccessHandler(function (data) {
+          if (seq !== searchSeq) return;
+          const subs = (data && data.subs) || [];
+          const swaps = (data && data.swaps) || [];
+          fetchCache = { start: start, end: end, keyword: kw, allDates: allDates, subs: subs, swaps: swaps };
+          setQueryBusy_(false);
+          applyFetched_(subs, swaps);
+        })
+        .withFailureHandler(function (err) {
+          if (seq !== searchSeq) return;
+          setQueryBusy_(false);
+          alert("查詢失敗：" + err.message);
+        })
+        .getAdminQueryRecords(params);
+    }
+
+    // ★★★ 修改：接收資料後存入全域變數，並套用預設排序 ★★★
+    function onDataReceived(data) {
+      applyFetched_((data && data.subs) || [], (data && data.swaps) || []);
+    }
+
+    // ==========================================
+    // ★★★ 新增：表格點擊排序功能 ★★★
+    // ==========================================
+    function sortData(type, field) {
+      let state = type === 'sub' ? sortStateSub : sortStateSwap;
+      
+      // 如果點擊一樣的欄位，就反轉排序；否則預設為由大到小(desc)
+      if (state.field === field) {
+        state.order = state.order === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.field = field;
+        state.order = 'desc';
+      }
+      
+      applySort(type);
+      
+      if (type === 'sub') renderSubs(currentSubs);
+      if (type === 'swap') renderSwaps(currentSwaps);
+    }
+
+    function applySort(type) {
+      let state = type === 'sub' ? sortStateSub : sortStateSwap;
+      let list = type === 'sub' ? currentSubs : currentSwaps;
+      
+      list.sort((a, b) => {
+        let valA, valB;
+        if (state.field === 'serial') {
+          valA = a.serial; 
+          valB = b.serial;
+        } else if (state.field === 'date') {
+          // 日期排序：將 日期字串+節次 組合起來比對，確保同一天內節次順序也正確
+          valA = type === 'sub' ? (a.date + String(a.period).padStart(2,'0')) : (a.dateA + String(a.periodA).padStart(2,'0'));
+          valB = type === 'sub' ? (b.date + String(b.period).padStart(2,'0')) : (b.dateA + String(b.periodA).padStart(2,'0'));
+        }
+        
+        if (valA < valB) return state.order === 'asc' ? -1 : 1;
+        if (valA > valB) return state.order === 'asc' ? 1 : -1;
+        return 0;
+      });
+      
+      // 更新箭頭圖示
+      document.getElementById(type + '-icon-serial').textContent = '';
+      document.getElementById(type + '-icon-date').textContent = '';
+      const iconEl = document.getElementById(type + '-icon-' + state.field);
+      if (iconEl) iconEl.textContent = state.order === 'asc' ? '▲' : '▼';
+    }
+
+    function renderSubs(subs) {
+      const tbody = document.getElementById('sub-tbody');
+      if (!subs || subs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="no-data">此區間查無代課紀錄</td></tr>';
+        return;
+      }
+
+      let html = '';
+      subs.forEach(row => {
+        const leaveHtml = row.leaveType ? `<div style="color:#d35400; font-weight:bold;">${row.leaveType}</div>` : '';
+        const noteHtml = row.note ? `<div style="color:#7f8c8d; font-size:0.85em; margin-top:3px;">${row.note}</div>` : '';
+        
+        // ★ 屬性加上美觀的標籤樣式
+        const attrHtml = row.attr ? `<span style="background:#e8f8f5; color:#16a085; padding:2px 6px; border-radius:4px; font-size:0.85em; font-weight:bold;">${row.attr}</span>` : '<span style="color:#ccc;">-</span>';
+
+        let payHtml = '<span style="color:#999;">-</span>';
+        
+        // 只有「審核通過」的單據才顯示經費來源
+        if (row.status.includes("未審核") || row.status.includes("未過") || row.status.includes("取消")) {
+            payHtml = '<span style="color:#999;">-</span>';
+        } else {
+            // 有勾選 = 自付鐘點，沒勾選 = 學校移撥
+            if (row.isSelfPay) {
+                payHtml = '<span style="color:#e74c3c; font-weight:bold;">自付鐘點</span>';
+            } else {
+                payHtml = '<span style="color:#27ae60; font-weight:bold;">學校移撥</span>';
+            }
+        }
+        // ==========================================
+
+        html += `
+          <tr>
+            <td>
+              <div class="serial-num">${row.serial}</div>
+              <div style="font-size:0.8em; color:#aaa;">${row.source}</div>
+            </td>
+            <td>
+              <div style="font-weight:bold; color:#2c3e50;">${row.date}</div>
+              <div style="color:#666; font-size:0.9em;">${row.period}</div>
+            </td>
+            <td>${getStatusTag(row.status)}</td>
+            <td>
+               ${row.className} <br> 
+               <span style="color:#666; font-size:0.9em;">${row.course}</span>
+            </td>
+            <td>${attrHtml}</td> <td>
+               <span style="text-decoration:line-through; color:#95a5a6;">${row.origTeacher}</span> 
+               <span style="color:#bdc3c7; font-weight:bold;"> ➝ </span> 
+               <span class="teacher-highlight">${row.subTeacher}</span>
+            </td>
+            <td>${leaveHtml} ${noteHtml}</td>
+            <td>${payHtml}</td> </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    }
+
+    function renderSwaps(swaps) {
+      const tbody = document.getElementById('swap-tbody');
+      if (!swaps || swaps.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="no-data">此區間查無調課紀錄</td></tr>';
+        return;
+      }
+
+      // ★★★ 新增：智慧判斷節次格式的小工具 ★★★
+      const formatPeriod = (p) => {
+        if (!p) return "";
+        let s = String(p).trim();
+        return s.includes('節') ? s : `第${s}節`;
+      };
+
+      let html = '';
+      swaps.forEach(row => {
+        
+        // 將原始節次套用格式化工具
+        let pA = formatPeriod(row.periodA);
+        let pB = formatPeriod(row.periodB);
+
+        html += `
+          <tr>
+            <td>
+              <div class="serial-num">${row.serial}</div>
+              <div style="font-size:0.8em; color:#aaa;">${row.source}</div>
+            </td>
+            <td>${getStatusTag(row.status)}</td>
+            <td>
+              <div style="margin-bottom:4px;"><span class="teacher-highlight">${row.teacherA}</span> 老師</div>
+              <div style="font-size:0.9em; line-height:1.4;">
+                <span style="color:#95a5a6;">原時段：</span>${row.dateA} ${pA} (${row.classA} ${row.courseA})<br>
+                <span style="color:#e67e22; font-weight:bold;">調課至：</span>${row.dateB} ${pB}
+              </div>
+            </td>
+            <td>
+              <div style="margin-bottom:4px;"><span class="teacher-highlight">${row.teacherB}</span> 老師</div>
+              <div style="font-size:0.9em; line-height:1.4;">
+                <span style="color:#95a5a6;">原時段：</span>${row.dateB} ${pB} (${row.classB} ${row.courseB})<br>
+                <span style="color:#e67e22; font-weight:bold;">調課至：</span>${row.dateA} ${pA}
+              </div>
+            </td>
+            <td style="color:#7f8c8d; font-size:0.9em;">${row.note}</td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    }
+  </script>
+</body>
+</html>

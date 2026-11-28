@@ -1,0 +1,742 @@
+<!-- 自動產生（tools/build.py）自 tools/pages/query.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>查詢系統</title>
+    <!-- 注入：API 層（正式版設定 DAIDIAO_API_URL 後 mock 不會被使用）+ 前端商業邏輯 + 共用畫面功能 -->
+    <script src="js/config.js"></script>
+    <script src="mock/gas-shim.js"></script>
+    <script src="mock/seed-data.js"></script>
+    <script src="mock/gas-bundle.js"></script>
+    <script src="mock/mock-backend.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/logic/shared.gen.js"></script>
+    <script src="js/logic/store.js"></script>
+    <script src="js/logic/templates.js"></script>
+    <script src="js/logic/app.js"></script>
+    <script src="js/gas-compat.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/standalone-bar.js"></script>
+    <link rel="stylesheet" href="css/glass-theme.css">
+    <script src="js/theme.js"></script>
+
+  <!-- 原本的 <base target="_top"> 是 GAS iframe 用的，單機版移除 -->
+
+<!-- ===== include: StylePrint ===== -->
+<style>
+  /* =========================================
+     1. 列印預覽視窗外框 (Modal)
+     ========================================= */
+  .print-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.8); z-index: 3000;
+    display: none; justify-content: center; align-items: center;
+    flex-direction: column; overflow: hidden;
+  }
+  .print-modal-header {
+    width: 100%; max-width: 1100px; margin-bottom: 10px; color: white;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .print-action-bar { display: flex; gap: 10px; }
+
+  /* =========================================
+     2. A4 預覽容器 (關鍵修改)
+     ========================================= */
+  .a4-preview-container {
+    /* 強制設定為 A4 橫向尺寸 (297mm x 210mm) */
+    width: 297mm !important;
+    height: 210mm !important;
+    min-width: 297mm;
+    min-height: 210mm;
+    
+    background: white; 
+    padding: 0; /* 內距由 PrintLogic 控制，這裡歸零 */
+    margin: 0 auto;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5); 
+    
+    /* ★★★ 關鍵：螢幕預覽時縮小 85%，防止被螢幕擠壓變形 ★★★ */
+    transform: scale(0.85);
+    transform-origin: top center; 
+    
+    /* 修正縮放後下方留白過多的問題 */
+    margin-bottom: -50px; 
+    
+    /* 強制字體重置 */
+    color: #000; 
+    font-family: "Noto Sans TC", sans-serif;
+    box-sizing: border-box;
+    overflow: hidden; /* 禁止出現捲軸 */
+  }
+
+  /* =========================================
+     3. 樣式隔離保護區 (#print-preview-box)
+     ========================================= */
+  
+  /* 強制重置表格樣式，避免被外部干擾 */
+  #print-preview-box table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    min-width: 0 !important; 
+    margin: 0 !important;
+    background-color: transparent !important;
+    table-layout: fixed !important; /* 固定表格寬度 */
+  }
+
+  /* 強制重置標題 (TH) */
+  #print-preview-box th {
+    background-color: #f0f0f0 !important; 
+    color: #000 !important;                
+    border: 1px solid #000 !important;     
+    padding: 4px !important;
+    font-weight: bold !important;
+    text-align: center !important;
+    height: auto !important;
+    font-size: 13px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* 強制重置內容 (TD) */
+  #print-preview-box td {
+    border: 1px solid #000 !important;
+    padding: 4px !important;
+    color: #000 !important; 
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+  }
+  
+  /* =========================================
+     4. 按鈕樣式
+     ========================================= */
+  .btn-search { 
+    border: none; padding: 8px 15px; border-radius: 4px; 
+    cursor: pointer; color: white; font-weight: bold;
+    font-size: 0.9em;
+  }
+  .btn-search:hover { filter: brightness(1.1); }
+
+  /* =========================================
+     5. 列印模式專用設定 (@media print)
+     ========================================= */
+  @media print {
+    @page { 
+      size: A4 landscape; 
+      margin: 0; /* 關鍵：讓 PrintLogic 的 padding 生效 */
+    }
+    
+    body > :not(#print-modal) { display: none !important; }
+    
+    html, body {
+      width: 100%; height: 100%; margin: 0 !important; padding: 0 !important;
+      background: white; overflow: visible;
+    }
+    
+    #print-modal {
+      display: block !important; position: absolute; left: 0; top: 0; 
+      width: 100%; height: 100%; background: white; z-index: 9999;
+    }
+    
+    .print-modal-header, .print-action-bar { display: none !important; }
+    
+    /* 列印時取消縮放，還原 100% 大小 */
+    #print-preview-box {
+      width: 297mm !important; 
+      height: 210mm !important;
+      transform: none !important; /* 取消螢幕的 scale(0.85) */
+      margin: 0 !important; 
+      box-shadow: none !important;
+      padding: 0 !important; /* 外層 padding 歸零，靠內部 padding */
+    }
+    
+    /* 強制列印背景色 */
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+</style>
+<!-- ===== /include: StylePrint ===== -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans TC', sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 20px; }
+    .header h2 { margin: 0; color: #2c3e50; }
+    .user-badge { background-color: #e8f6f3; color: #16a085; padding: 5px 12px; border-radius: 20px; font-size: 0.9em; font-weight: bold; }
+
+    .search-bar { background-color: #f8f9fa; padding: 20px; border-radius: 8px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; border: 1px solid #ddd; }
+    .form-group { display: flex; align-items: center; gap: 8px; }
+    label { font-weight: bold; color: #555; }
+    input[type="date"] { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; }
+
+    .btn-search { background-color: #3498db; color: white; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+    .btn-search:hover { background-color: #2980b9; }
+    .btn-back { background-color: #95a5a6; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 0.9em; }
+    .btn-back:hover { background-color: #7f8c8d; }
+    .btn-print { background-color: #8e44ad; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; transition: 0.2s; }
+    .btn-print:hover { background-color: #732d91; transform: translateY(-2px); }
+    .btn-print:disabled { background-color: #bdc3c7; cursor: not-allowed; }
+    .btn-cancel { background-color: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; white-space: nowrap; font-size: 0.95em; }
+
+    .query-block { margin-top: 28px; }
+    .query-block h3 { margin: 0 0 12px; color: #2c3e50; font-size: 1.15em; display: flex; align-items: center; gap: 10px; border-left: 4px solid #8e44ad; padding-left: 10px; }
+    .query-block.sub-block h3 { border-left-color: #e67e22; }
+    .query-count { background: #ecf0f1; color: #34495e; border-radius: 12px; padding: 2px 10px; font-size: 0.8em; font-weight: bold; }
+    .query-block .result-section { margin-top: 0; overflow-x: auto; }
+    .query-block .no-data { text-align: left; padding: 14px 4px; color: #999; font-style: italic; }
+
+    table { width: 100%; border-collapse: collapse; }
+    #swap-table { min-width: 900px; }
+    #sub-table { min-width: 700px; }
+    th { background-color: #2c3e50; color: white; padding: 12px; text-align: left; font-size: 0.95em; white-space: nowrap; }
+    .sortable { cursor: pointer; user-select: none; transition: background-color 0.2s; }
+    .sortable:hover { background-color: #34495e; }
+    .sort-icon { font-size: 0.8em; margin-left: 5px; color: #bdc3c7; }
+    td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.95em; vertical-align: middle; }
+    tr:hover { background-color: #f9f9f9; }
+
+    .btn-print, .btn-cancel {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 88px;
+      height: 28px;
+      margin: 2px;
+      padding: 0;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .tag {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 6.2em;
+      height: 26px;
+      padding: 0 6px;
+      border-radius: 4px;
+      font-size: 0.85em;
+      font-weight: bold;
+      white-space: nowrap;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .query-busy { opacity: 0.72; transition: opacity .16s ease; }
+    .query-block .result-section, #result-table { transition: opacity .16s ease; }
+
+    .status-pass { background-color: #d5f5e3; color: #27ae60; }
+    .status-fail { background-color: #fadbd8; color: #c0392b; }
+    .status-wait { background-color: #fce8d2; color: #e67e22; }
+    .status-cancel { background-color: #e5e8e8; color: #566573; }
+    .role-me { color: #2980b9; font-weight: bold; background: #ebf5fb; padding: 2px 6px; border-radius: 4px; font-size: 0.85em; white-space: nowrap; display: inline-block; }
+    th.role-col, td.role-col { white-space: nowrap; width: 1%; min-width: 5.5em; }
+    .serial-num { color: #333; font-family: monospace; font-size: 1.05em; font-weight: bold; white-space: nowrap; }
+    .apply-date-label { display: block; font-size: 0.85em; color: #888; margin-bottom: 2px; }
+
+    .swap-info { display: flex; align-items: center; gap: 20px; }
+    .teacher-block { display: flex; flex-direction: column; font-size: 0.9em; line-height: 1.35; min-width: 110px; }
+    .teacher-name { font-weight: bold; color: #333; font-size: 1.05em; margin-bottom: 1px; }
+    .swap-date { color: #555; font-size: 0.9em; font-family: monospace; }
+    .swap-period { color: #777; font-size: 0.85em; }
+    .course-name { color: #16a085; font-weight: bold; font-size: 0.9em; margin-top: 2px; }
+    .swap-arrow { color: #bdc3c7; font-size: 1.5em; font-weight: bold; }
+    .class-badge { font-weight: bold; color: #2980b9; background: #eaf2f8; padding: 4px 8px; border-radius: 4px; }
+
+    .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 999; display: none; justify-content: center; align-items: center; flex-direction: column; }
+    .spinner { font-size: 3em; animation: spin 1s linear infinite; margin-bottom: 20px; color: #e67e22; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    .print-modal-overlay { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; background-color: rgba(50, 50, 50, 0.95) !important; z-index: 2147483647 !important; display: none; flex-direction: column; justify-content: flex-start !important; overflow: hidden !important; box-sizing: border-box; }
+    .print-modal-header { flex: 0 0 60px !important; width: 100% !important; background-color: #2c3e50 !important; color: white !important; display: flex !important; justify-content: space-between; align-items: center; padding: 0 20px !important; box-sizing: border-box; border-bottom: 1px solid #444; z-index: 10; }
+    .print-action-bar { display: flex; gap: 10px; align-items: center; }
+    .a4-preview-container { flex: 1 !important; width: 100% !important; background-color: #525659; overflow-y: auto !important; overflow-x: hidden !important; padding: 30px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+    .print-content-wrapper { transform-origin: top center; transition: transform 0.2s; display: flex; flex-direction: column; align-items: center; }
+    .print-sheet { width: 297mm; min-height: 210mm; background: white; padding: 10mm; box-sizing: border-box; box-shadow: 0 0 15px rgba(0,0,0,0.5); margin: 0 auto; page-break-after: always; flex-shrink: 0; }
+
+    @media print {
+       @page { size: A4 landscape; margin: 0mm; }
+       html, body { width: 100%; height: 100%; margin: 0 !important; padding: 0 !important; background: white; }
+       body * { visibility: hidden; }
+       #print-modal, #print-modal * { visibility: visible; }
+       #print-modal { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; background: white !important; display: block !important; overflow: visible !important; }
+       .print-modal-header { display: none !important; }
+       .a4-preview-container { width: 100% !important; height: auto !important; background: none !important; padding: 0 !important; display: block !important; overflow: visible !important; }
+       .print-content-wrapper { width: 100% !important; display: block !important; transform: none !important; }
+       .print-sheet { width: 296mm !important; height: 209mm !important; margin: 0 auto !important; box-shadow: none !important; display: block !important; overflow: hidden !important; }
+       .print-sheet:last-child { page-break-after: auto !important; break-after: auto !important; }
+    }
+    @media (max-width: 768px) {
+      .swap-info { flex-direction: column; align-items: flex-start; }
+      .swap-arrow { transform: rotate(90deg); margin: 5px 0; }
+    }
+    @media (max-width: 600px) {
+      .search-bar { flex-direction: column; align-items: stretch; }
+      .form-group { flex-direction: column; align-items: flex-start; }
+      input[type="date"] { width: 100%; box-sizing: border-box; }
+    }
+    #print-content-area table thead tr { background-color: #f0f0f0 !important; }
+    #print-content-area table thead th { background-color: #f0f0f0 !important; color: #000 !important; }
+    #print-content-area * { font-family: 'Noto Sans TC', sans-serif !important; }
+  </style>
+</head>
+
+<body>
+
+  <div id="loading" class="loading-overlay">
+    <div class="spinner">⏳</div>
+    <div id="loading-text">資料讀取中...</div>
+  </div>
+
+  <div id="print-modal" class="print-modal-overlay">
+    <div class="print-modal-header">
+      <h3 id="print-modal-title" style="margin:0; font-size: 1.2em;">🖨️ 列印預覽 (A4 橫向)</h3>
+      <div class="print-action-bar">
+        <button class="btn-search" style="background-color: #8e44ad;" onclick="window.print()">🖨️ 確認列印</button>
+        <button id="btn-toggle-target" class="btn-search" style="background-color: #3498db; display:none;" onclick="togglePrintTarget(this)">🔄 切換對象</button>
+        <button class="btn-search" style="background-color: #95a5a6;" onclick="closePrintPreview()">關閉</button>
+      </div>
+    </div>
+    <div id="print-preview-box" class="a4-preview-container">
+      <div id="print-content-area" class="print-content-wrapper">
+          資料讀取中...
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="header">
+      <div>
+        <h2>查詢系統</h2>
+        <a href="index.html" class="btn-back" style="display:inline-block; margin-top:5px;">⬅ 回首頁</a>
+      </div>
+      <div class="user-badge">👤 <span id="current-teacher-name">讀取中...</span> 老師</div>
+    </div>
+
+    <div class="search-bar">
+      <div class="form-group">
+        <label>開始日期：</label>
+        <input type="date" id="start-date">
+      </div>
+      <div class="form-group">
+        <label>結束日期：</label>
+        <input type="date" id="end-date">
+      </div>
+    </div>
+
+    <section id="swap-section" class="query-block">
+      <h3>調課 <span id="swap-count" class="query-count">0 筆</span></h3>
+      <div class="result-section">
+        <table id="swap-table" style="display:none;">
+          <thead>
+            <tr>
+              <th width="110" class="sortable" onclick="sortSwap('serial')">單號 <span id="icon-swap-serial" class="sort-icon">▼</span></th>
+              <th>狀態</th>
+              <th>班級</th>
+              <th>調課內容 (調課 ⇄ 被調)</th>
+              <th class="role-col">我的角色</th>
+              <th width="120" style="text-align:center; white-space:nowrap;">列印/取消申請</th>
+            </tr>
+          </thead>
+          <tbody id="swap-body"></tbody>
+        </table>
+        <div id="swap-empty" class="no-data">查無資料</div>
+      </div>
+    </section>
+
+    <section id="sub-section" class="query-block sub-block">
+      <h3>代課 <span id="sub-count" class="query-count">0 筆</span></h3>
+      <div class="result-section">
+        <table id="sub-table" style="display:none;">
+          <thead>
+            <tr>
+              <th width="11%">單號</th>
+              <th width="12%">日期與節次</th>
+              <th width="10%">狀態</th>
+              <th width="10%">經費來源</th>
+              <th width="16%">班級與科目</th>
+              <th width="15%">假別與備註</th>
+              <th width="11%" style="text-align:center;">教師替換</th>
+              <th class="role-col">角色</th>
+              <th width="11%" style="text-align:center; white-space:nowrap;">列印/取消申請</th>
+            </tr>
+          </thead>
+          <tbody id="sub-body"></tbody>
+        </table>
+        <div id="sub-empty" class="no-data">查無資料</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let swapData = [];
+    let subData = [];
+    let swapSort = { field: 'serial', order: 'desc' };
+    let subSort = { field: 'serial', order: 'desc' };
+    let searchSeq = 0;
+
+    window.onload = function() {
+      const today = new Date();
+      const startStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      google.script.run.withSuccessHandler(function(info) {
+          if (info && info.name) document.getElementById('current-teacher-name').textContent = info.name;
+      }).getLoginInfo();
+      document.getElementById('start-date').value = startStr;
+      document.getElementById('end-date').value = startStr;
+      doSearch();
+    };
+
+
+    let fetchCache = { start: '', end: '', swap: null, sub: null };
+    function ymdOf_(v) {
+      const m = String(v || '').trim().match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      return m ? (m[1] + '-' + String(+m[2]).padStart(2,'0') + '-' + String(+m[3]).padStart(2,'0')) : '';
+    }
+    function rowInRange_(row, start, end, kind) {
+      const dates = kind === 'swap' ? [row.dateA, row.dateB] : [row.date];
+      return dates.some(d => { const x = ymdOf_(d); return x && x >= start && x <= end; });
+    }
+    function cacheCovers_(start, end) {
+      return !!(fetchCache.swap && fetchCache.sub && fetchCache.start && fetchCache.start <= start && fetchCache.end >= end);
+    }
+    function setQueryBusy_(on) {
+      document.querySelectorAll('#swap-section, #sub-section').forEach(el => {
+        if (on) {
+          const h = el.offsetHeight;
+          if (h) el.style.minHeight = h + 'px';
+          el.classList.add('query-busy');
+        } else {
+          el.classList.remove('query-busy');
+          el.style.minHeight = '';
+        }
+      });
+    }
+
+    function doSearch() {
+      const start = document.getElementById('start-date').value;
+      const end = document.getElementById('end-date').value;
+      if (!start || !end) { alert("請選擇完整的日期區間"); return; }
+
+      if (cacheCovers_(start, end)) {
+        onSwapReceived((fetchCache.swap || []).filter(r => rowInRange_(r, start, end, 'swap')));
+        onSubReceived((fetchCache.sub || []).filter(r => rowInRange_(r, start, end, 'sub')));
+        return;
+      }
+
+      const seq = ++searchSeq;
+      setQueryBusy_(true);
+      const params = { start: start, end: end };
+      let left = 2, lastErr = null, gotSwap = null, gotSub = null;
+      const done = function () {
+        if (seq !== searchSeq) return;
+        if (--left > 0) return;
+        fetchCache = { start: start, end: end, swap: gotSwap || [], sub: gotSub || [] };
+        setQueryBusy_(false);
+        if (lastErr) handleError(lastErr);
+      };
+      google.script.run.withSuccessHandler(function (data) {
+        if (seq !== searchSeq) return;
+        gotSwap = data || [];
+        onSwapReceived(gotSwap);
+        done();
+      }).withFailureHandler(function (err) {
+        if (seq !== searchSeq) return;
+        gotSwap = [];
+        onSwapReceived([]);
+        lastErr = err;
+        done();
+      }).searchSwapRecords(params);
+      google.script.run.withSuccessHandler(function (data) {
+        if (seq !== searchSeq) return;
+        gotSub = data || [];
+        onSubReceived(gotSub);
+        done();
+      }).withFailureHandler(function (err) {
+        if (seq !== searchSeq) return;
+        gotSub = [];
+        onSubReceived([]);
+        lastErr = err;
+        done();
+      }).searchSubstituteRecords(params);
+    }
+
+    function onSwapReceived(data) {
+      swapData = data || [];
+      swapSort = { field: 'serial', order: 'desc' };
+      applySwapSort();
+      renderSwapRows();
+      updateSwapSortIcons();
+    }
+
+    function onSubReceived(data) {
+      subData = data || [];
+      subSort = { field: 'serial', order: 'desc' };
+      applySubSort();
+      renderSubRows();
+    }
+
+    function sortSwap(field) {
+      if (swapSort.field === field) swapSort.order = swapSort.order === 'asc' ? 'desc' : 'asc';
+      else { swapSort.field = field; swapSort.order = 'desc'; }
+      applySwapSort();
+      renderSwapRows();
+      updateSwapSortIcons();
+    }
+
+    function applySwapSort() {
+      swapData.sort(function (a, b) {
+        const valA = a.serial, valB = b.serial;
+        if (valA < valB) return swapSort.order === 'asc' ? -1 : 1;
+        if (valA > valB) return swapSort.order === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    function getPeriodNum(str) {
+      if (!str) return 0;
+      if (typeof str === 'number') return str;
+      const match = str.toString().match(/\d+/);
+      return match ? parseInt(match[0], 10) : 0;
+    }
+
+    function applySubSort() {
+      subData.sort(function (a, b) {
+        const valA = a.serial, valB = b.serial;
+        if (valA < valB) return subSort.order === 'asc' ? -1 : 1;
+        if (valA > valB) return subSort.order === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    function updateSwapSortIcons() {
+      const el = document.getElementById('icon-swap-serial');
+      if (el) el.textContent = swapSort.order === 'asc' ? '▲' : '▼';
+    }
+
+    function getDayStr(dateStr) {
+      if (!dateStr) return "";
+      const map = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      try {
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return "";
+        return map[d.getDay()];
+      } catch (e) { return ""; }
+    }
+
+    function paintSection(n, tableId, emptyId, countId) {
+      document.getElementById(countId).textContent = n + ' 筆';
+      document.getElementById(tableId).style.display = n ? 'table' : 'none';
+      document.getElementById(emptyId).style.display = n ? 'none' : 'block';
+    }
+
+    function renderSwapRows() {
+      const tbody = document.getElementById('swap-body');
+      tbody.innerHTML = "";
+      paintSection(swapData.length, 'swap-table', 'swap-empty', 'swap-count');
+      swapData.forEach(function (row) {
+        const tr = document.createElement('tr');
+        let statusClass = "status-wait";
+        if (DaidiaoUI.isPassStatus(row.status)) statusClass = "status-pass";
+        else if ((row.status || "").includes("取消") || (row.status || "").includes("作廢")) statusClass = "status-cancel";
+        else if (DaidiaoUI.isRejectStatus(row.status)) statusClass = "status-fail";
+        let actionBtns = "";
+        if (row.status === "審核通過") {
+          actionBtns += `<button class="btn-print" onclick="openPrintPreview('${row.serial}', 'swap')" title="列印通知單">列印</button>`;
+        }
+        if (row.status === "未審核" && row.isApplicant) {
+          actionBtns += `<button class="btn-cancel" onclick="doCancel('${row.serial}', '${row.dateA}', '${row.periodA}')" title="取消申請">取消申請</button>`;
+        }
+        const dayA = getDayStr(row.dateA);
+        const dayB = getDayStr(row.dateB);
+        tr.innerHTML = `
+          <td>
+             <span class="apply-date-label">${row.applyDate || ''}</span>
+             <span class="serial-num">${row.serial}</span>
+          </td>
+          <td><span class="tag ${statusClass}">${DaidiaoUI.statusLabel(row.status)}</span></td>
+          <td><span class="class-badge">${row.classA || ''}</span></td>
+          <td>
+             <div class="swap-info">
+                <div class="teacher-block">
+                    <span class="teacher-name">${row.teacherA}</span>
+                    <span class="swap-date">${row.dateA}</span>
+                    <span class="swap-period">${dayA} ${row.periodA || ''}</span>
+                    <span class="course-name">${row.courseA || ''}</span>
+                </div>
+                <div class="swap-arrow">⇄</div>
+                <div class="teacher-block">
+                    <span class="teacher-name">${row.teacherB}</span>
+                    <span class="swap-date">${row.dateB}</span>
+                    <span class="swap-period">${dayB} ${row.periodB || ''}</span>
+                    <span class="course-name">${row.courseB || ''}</span>
+                </div>
+             </div>
+          </td>
+          <td class="role-col"><span class="role-me">${row.myRole || '申請人'}</span></td>
+          <td style="text-align:center; white-space:nowrap;">${actionBtns}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderSubRows() {
+      const tbody = document.getElementById('sub-body');
+      tbody.innerHTML = "";
+      paintSection(subData.length, 'sub-table', 'sub-empty', 'sub-count');
+      subData.forEach(function (row) {
+        const tr = document.createElement('tr');
+        let statusClass = "status-wait";
+        if (DaidiaoUI.isPassStatus(row.status)) statusClass = "status-pass";
+        else if ((row.status || "").includes("取消") || (row.status || "").includes("作廢")) statusClass = "status-cancel";
+        else if (DaidiaoUI.isRejectStatus(row.status)) statusClass = "status-fail";
+        let actionBtns = "";
+        if (row.status === "審核通過") {
+          actionBtns += `<button class="btn-print" onclick="openPrintPreview('${row.serial}', 'sub')" title="列印通知單">列印</button>`;
+        }
+        if (row.status === "未審核" && row.isApplicant) {
+          actionBtns += `<button class="btn-cancel" onclick="doCancel('${row.serial}', '${row.date}', '${row.period}')" title="取消申請">取消申請</button>`;
+        }
+        let payHtml = '<span style="color:#999;">-</span>';
+        if ((row.status || "").includes('審核通過')) {
+          if (row.isSelfPay) {
+            payHtml = '<span style="color:#e74c3c; font-weight:bold;">自付鐘點</span>';
+          } else {
+            const attrText = row.attr ? row.attr.toString() : "";
+            if (attrText.includes("兼課") || attrText.includes("實支")) {
+              payHtml = '<span style="color:#2980b9; font-weight:bold;">學校移撥</span>';
+            } else {
+              payHtml = '<span style="color:#27ae60; font-weight:bold;">公費派代</span>';
+            }
+          }
+        }
+        let attrHtml = "";
+        if (row.attr) {
+           attrHtml = `<div style="margin-top: 2px;"><span style="color: #e67e22; font-size: 0.9em; font-weight: bold;">(${row.attr})</span></div>`;
+        }
+        let leaveHtml = row.leaveType ? `<div style="color:#d35400; font-weight:bold; margin-bottom:4px;">${row.leaveType}</div>` : '<div style="color:#ccc; font-size:0.85em;">(無假別)</div>';
+        let noteHtml = row.note ? `<div style="color:#7f8c8d; font-size:0.85em; background:#f4f6f9; padding:2px 4px; border-radius:3px; display:inline-block; margin-top:2px;">${row.note}</div>` : '';
+        tr.innerHTML = `
+          <td>
+             <div style="color:#7f8c8d; font-size:0.85em; margin-bottom:4px;" title="申請日期">${row.applyDate || ''}</div>
+             <div class="serial-num" style="font-size:0.95em; font-family:monospace; color:#333;">${row.serial}</div>
+          </td>
+          <td>
+             <div style="font-weight:bold; font-size:1.1em; color:#2c3e50;">${row.date}</div>
+             <div style="color:#666; font-size:0.9em; margin-top:2px;">${row.period}</div>
+          </td>
+          <td><span class="tag ${statusClass}">${DaidiaoUI.statusLabel(row.status)}</span></td>
+          <td>${payHtml}</td>
+          <td>
+             ${row.className}<br>
+             <span style="color:#7f8c8d; font-size:0.9em;">${row.course}</span>
+             ${attrHtml}
+          </td>
+          <td>
+             ${leaveHtml}
+             ${noteHtml}
+          </td>
+          <td class="teacher-swap" style="text-align: center;">
+             <div style="text-decoration: line-through; color: #95a5a6; margin-bottom: 2px;">${row.origTeacher}</div>
+             <div style="color: #bdc3c7; font-weight: bold; font-size: 1.1em; margin-bottom: 2px;">⬇</div>
+             <div style="font-weight: bold; color: #e67e22;">${row.subTeacher}</div>
+          </td>
+          <td class="role-col"><span class="role-me">${row.myRole}</span></td>
+          <td style="text-align:center; white-space:nowrap;">${actionBtns}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function doCancel(serial, date, period) {
+        const lines = [`確定要取消單號 ${serial} 的申請嗎？`];
+        if (date || period) lines.push(`日期：${date || ''} (${period || ''})`);
+        lines.push('此動作無法復原！');
+        if (!(await DaidiaoUI.confirmBox('取消申請確認', lines))) return;
+        showLoading(true, "正在取消該筆申請...");
+        google.script.run
+          .withSuccessHandler(function(res) {
+              showLoading(false);
+              if (res.success) {
+                  alert("✅ " + res.message);
+                  doSearch();
+              } else {
+                  alert("❌ 取消失敗：" + res.message);
+              }
+          })
+          .withFailureHandler(function(err) {
+              showLoading(false);
+              alert("❌ 系統錯誤：" + err.message);
+          })
+          .cancelApplication(String(serial));
+    }
+
+    function handleError(err) {
+      showLoading(false);
+      alert("查詢失敗：" + err.message);
+    }
+
+    function showLoading(show, text="資料讀取中...") {
+      const el = document.getElementById('loading');
+      if (el) {
+          document.getElementById('loading-text').textContent = text;
+          el.style.display = show ? 'flex' : 'none';
+      }
+    }
+
+    function openPrintPreview(serial, kind) {
+        kind = kind || ((String(serial).charAt(0) === 'A') ? 'swap' : 'sub');
+        const title = document.getElementById('print-modal-title');
+        if (title) title.textContent = kind === 'swap' ? '🖨️ 調課通知單列印 (A4 橫向)' : '🖨️ 列印預覽 (A4 橫向)';
+        showLoading(true, kind === 'swap' ? "正在產生調課通知單..." : "正在產生代課通知單...");
+        const modal = document.getElementById('print-modal');
+        const contentArea = document.getElementById('print-content-area');
+        modal.style.display = 'flex';
+        contentArea.innerHTML = '';
+        contentArea.style.transform = 'none';
+        const toggleBtn = document.getElementById('btn-toggle-target');
+        if (toggleBtn) toggleBtn.style.display = 'none';
+
+        const ok = function (html) {
+              showLoading(false);
+              if (!html || html.includes('❌')) {
+                  alert("列印失敗：" + (html ? html.replace(/<[^>]*>?/gm, '') : '未知錯誤'));
+                  return;
+              }
+              contentArea.innerHTML = html;
+              if (typeof togglePrintTarget === 'function') togglePrintTarget(true);
+              setTimeout(autoFitPreview, 100);
+        };
+        const fail = function (err) {
+              showLoading(false);
+              alert("列印失敗：" + err.message);
+        };
+        if (kind === 'swap') {
+          google.script.run.withSuccessHandler(ok).withFailureHandler(fail).getPrintContentSwap(String(serial));
+        } else {
+          google.script.run.withSuccessHandler(ok).withFailureHandler(fail).getSubPrintContent(String(serial), 'single');
+        }
+    }
+
+    function closePrintPreview() {
+      document.getElementById('print-modal').style.display = 'none';
+      document.getElementById('print-content-area').innerHTML = '';
+    }
+
+    function autoFitPreview() {
+       const container = document.querySelector('.a4-preview-container');
+       const content = document.getElementById('print-content-area');
+       if (!container || !content) return;
+       const originalWidth = 1140;
+       const availableWidth = container.clientWidth - 40;
+       let scale = availableWidth / originalWidth;
+       if (scale > 1) scale = 1;
+       content.style.transform = `scale(${scale})`;
+       content.style.marginBottom = `-${(1 - scale) * 200}px`;
+    }
+    window.addEventListener('resize', autoFitPreview);
+  </script>
+</body>
+</html>

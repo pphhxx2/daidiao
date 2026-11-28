@@ -1,0 +1,197 @@
+<!-- 自動產生（tools/build.py）自 tools/pages/admin_settings.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>系統設定</title>
+    <!-- 注入：API 層（正式版設定 DAIDIAO_API_URL 後 mock 不會被使用）+ 前端商業邏輯 + 共用畫面功能 -->
+    <script src="js/config.js"></script>
+    <script src="mock/gas-shim.js"></script>
+    <script src="mock/seed-data.js"></script>
+    <script src="mock/gas-bundle.js"></script>
+    <script src="mock/mock-backend.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/logic/shared.gen.js"></script>
+    <script src="js/logic/store.js"></script>
+    <script src="js/logic/templates.js"></script>
+    <script src="js/logic/app.js"></script>
+    <script src="js/gas-compat.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/standalone-bar.js"></script>
+    <link rel="stylesheet" href="css/glass-theme.css">
+    <script src="js/theme.js"></script>
+
+<link rel="stylesheet" href="css/admin-extra.css">
+</head><body><div class="wrap">
+<a class="back" href="index.html">← 回首頁</a>
+<h1>⚙️ 系統設定</h1>
+<div class="sub">這些值都存在試算表「系統設定」（依「項目」名稱）與「週次設定」「段考日」工作表；改這裡等於改試算表。</div>
+<div class="card"><b>代課鐘點費</b><div class="grid2" style="margin-top:8px">
+  <label>一般節次（元）</label><input id="pay-normal" type="number" min="0">
+  <label>第 8 節（元）</label><input id="pay-p8" type="number" min="0"></div></div>
+<div class="card"><b>經費別規則</b><div class="grid2" style="margin-top:8px">
+  <label>學校移撥屬性</label><input id="transfer" placeholder="以頓號或逗號分隔，例：兼課、輔導、實支">
+  <label>公費派代提醒</label><textarea id="fund-notice" rows="2"></textarea></div>
+  <div class="sub" style="margin-top:6px">規則：審核只選「自付 / 公費」。公費且課程屬性是上面任一個 → 標示「學校移撥」；其他公費 → 標示「公費派代」。這只是顯示用的標示，不影響審核與統計金額。</div></div>
+<div class="card"><b>班會 / 社團</b><div class="grid2" style="margin-top:8px">
+  <label>對應節次（課表標題）</label><input id="club-slots" placeholder="例：三5、三6">
+  <label>課表上的標記字</label><input id="club-marker" placeholder="例：班會（第一個節次寫這個字，後面節次自動補上）">
+  <label>週次沒設定時預設</label><select id="club-default"><option value="">（不顯示）</option><option>班會</option><option>社團</option></select>
+  <label>社團不可代課提示</label><textarea id="club-nosub" rows="2"></textarea>
+  <label>社團不可調課提示</label><textarea id="club-noswap" rows="2"></textarea></div>
+  <div class="sub" style="margin-top:6px">社團週的這兩節不能申請代課（社團鐘點費由活動組處理），也不能調課（調出、被調都不行），教師點選時顯示上面的提示；班會週照常可調、可代。</div></div>
+<div class="card"><b>已調代課鎖定</b><div class="grid2" style="margin-top:8px">
+  <label>鎖定提示</label><textarea id="lock-msg" rows="2"></textarea></div>
+  <div class="sub" style="margin-top:6px">已核准或申請中（未審核）的調課 / 代課格子不能再申請；教師點選時顯示這段提示。管理員在「編輯申請單」仍可修改，但會提醒。</div></div>
+<div class="card"><b>申請頁面注意事項</b><div class="grid2" style="margin-top:8px">
+  <label>調課申請注意事項</label><textarea id="swap-notice" rows="4" placeholder="顯示於「調課申請」頁面頂端的 [注意事項]"></textarea>
+  <label>代課申請注意事項</label><textarea id="sub-notice" rows="4" placeholder="顯示於「代課申請」與「批量代課申請」頁面頂端的 [注意事項]"></textarea></div>
+  <div class="sub" style="margin-top:6px">支援多行文字（換行會自動顯示為分段），儲存後立即套用於老師端的調課／代課申請頁。</div></div>
+<div class="card" id="open-card"><b>開放時間</b>
+  <div class="grid2" style="margin-top:8px">
+    <label>開始時間</label><input id="open-start" type="datetime-local">
+    <label>結束時間</label><input id="open-end" type="datetime-local">
+  </div>
+  <div class="row" style="margin-top:8px"><button type="button" class="gray" id="open-clear" onclick="clearOpenWindow()">清除（隨時開放）</button></div>
+  <div class="sub" style="margin-top:6px">設定教師可以使用系統的起迄時間（台北時間）。開始、結束都空白＝隨時開放。僅填開始＝該時點之後開放；僅填結束＝該時點之前開放。管理員與系統管理員不受限制，隨時可使用全系統。清除後請再按「儲存以上設定」才會生效。</div></div>
+<div class="row"><button class="green" onclick="saveAll()">儲存以上設定</button><span id="msg" class="msg"></span></div>
+<div class="card" style="margin-top:16px" id="week-card"><b>週次設定（每週是班會或社團）</b>
+  <div class="wk-gen">⚡ 快速產生：第 1 週 <input id="g-first" type="date"> 最後 1 週 <input id="g-last" type="date">
+    第 1 週類型 <select id="g-type" class="wk-type"><option class="wk-o-班會">班會</option><option class="wk-o-社團">社團</option></select>
+    <button class="green" id="g-btn" onclick="genWeeks()">自動產生</button>
+    <div class="sub">日期填該週任一天即可（自動換成週一）；會產生第 1～N 週、每週一開始，類型從第 1 週開始班會／社團交替。<b>會取代目前所有週次設定</b>（送出前會再確認）。產生後每一週都可以個別編輯。</div></div>
+  <div class="row" style="margin:8px 0">新增一週：週次 <input id="w-week" type="number" style="width:70px"> 該週任一天 <input id="w-start" type="date">
+    類型 <select id="w-type" class="wk-type"><option class="wk-o-班會">班會</option><option class="wk-o-社團">社團</option></select> 備註 <input id="w-note"> <button onclick="saveWeek()">新增 / 更新</button></div>
+  <div id="wmsg" class="msg"></div>
+  <div id="weeks"></div></div>
+<div class="card" style="margin-top:16px" id="exam-card"><b>段考日設定</b>
+  <div class="sub" style="margin-top:6px">段考日當天不能申請代課或調課（調課的兩邊日期都算）。可一次加入一個日期，或填開始～結束一次加入多天（含週末，課表只顯示週一到週五）。名稱選填，例如「第一次段考」。</div>
+  <div class="row" style="margin:8px 0">新增一日：日期 <input id="ex-date" type="date"> 名稱 <input id="ex-name" placeholder="選填，例：第一次段考"> <button id="ex-add" onclick="saveExam()">新增 / 更新</button></div>
+  <div class="row" style="margin:8px 0">一次新增多日：開始 <input id="ex-start" type="date"> 結束 <input id="ex-end" type="date"> 名稱 <input id="ex-rname" placeholder="選填，此區間共用"> <button class="green" id="ex-range" onclick="saveExamRange()">新增多日</button></div>
+  <div id="exmsg" class="msg"></div>
+  <div id="exams"></div></div>
+<div class="card" style="margin-top:16px" id="sync-card"><b>從舊表同步（單向）</b>
+  <div class="sub" style="margin-top:6px">把「舊代調課系統」試算表的資料單向複製到這個新系統：<b>教師課表、教師email、調課申請、代課申請、調課紀錄、代課紀錄</b>會被舊表的內容<b>整張覆蓋</b>（新表上的測試資料會消失），「系統設定」只更新舊表有的項目（新表的網址、後台、舊表ID、管理員名單等不會被蓋掉）。舊表只讀取、不會被修改。這個功能只有按下「立即同步」才會執行，沒有任何自動／定時同步。</div>
+  <div class="grid2" style="margin-top:8px">
+    <label>舊表試算表ID</label><input id="sync-id" placeholder="可貼整串試算表網址，或只貼 /d/ 後面那串">
+    <label>同步保留帳號</label><textarea id="sync-keep" rows="2" placeholder="測試用 email，用「、」或換行分隔；同步後仍會留在「教師email」（你目前登入的帳號一律保留）"></textarea></div>
+  <div class="row" style="margin-top:8px"><button class="green" id="sync-btn" onclick="runSync()">立即同步</button><span id="sync-msg" class="msg"></span></div>
+  <div class="sub" id="sync-last" style="margin-top:6px"></div>
+  <div id="sync-result"></div></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id), esc = DaidiaoUI.esc;
+const split = (s) => s.split(/[、,，\s]+/).map(x => x.trim()).filter(Boolean);
+function msg(t, ok) { $('msg').className = 'msg ' + (ok ? 'ok' : 'err'); $('msg').textContent = t; }
+function load() {
+  google.script.run.withSuccessHandler(s => {
+    $('pay-normal').value = s.rates.normal; $('pay-p8').value = s.rates.p8; $('transfer').value = s.transferAttrs.join('、');
+    $('fund-notice').value = s.publicFundNotice; $('club-slots').value = s.clubSlots.join('、'); $('club-default').value = s.clubDefault; $('club-marker').value = s.clubMarker; $('club-nosub').value = s.clubNoSub; $('club-noswap').value = s.clubNoSwap; $('lock-msg').value = s.lockMsg;
+    $('swap-notice').value = s.swapNotice || ''; $('sub-notice').value = s.subNotice || '';
+    $('open-start').value = s.openStart || ''; $('open-end').value = s.openEnd || '';
+    WEEKS = s.weeks; EDITING = null; renderWeeks();
+    EXAMS = s.examDays || []; renderExams();
+  }).withFailureHandler(e => msg(e.message)).getAdminSettings();
+}
+
+function clearOpenWindow() { $('open-start').value = ''; $('open-end').value = ''; msg('已清除開放時間，請再按「儲存以上設定」才會變成隨時開放'); }
+function saveAll() {
+  google.script.run.withSuccessHandler(r => { msg(r.message, true); load(); }).withFailureHandler(e => msg(e.message)).saveAdminSettings({
+    rates: { normal: $('pay-normal').value, p8: $('pay-p8').value }, transferAttrs: split($('transfer').value), clubSlots: split($('club-slots').value), clubMarker: $('club-marker').value, clubNoSub: $('club-nosub').value, clubNoSwap: $('club-noswap').value, lockMsg: $('lock-msg').value,
+    clubDefault: $('club-default').value, publicFundNotice: $('fund-notice').value, swapNotice: $('swap-notice').value, subNotice: $('sub-notice').value, openStart: $('open-start').value, openEnd: $('open-end').value });
+}
+// ---- 週次設定 ----
+let WEEKS = [], EDITING = null;
+const typeTag = t => `<span class="tag wk-tag wk-${t === '社團' ? 'club' : t === '班會' ? 'meet' : 'none'}">${esc(t || '（未設定）')}</span>`;
+const typeSel = (id, v) => `<select id="${id}" class="wk-type">${['班會', '社團'].map(t => `<option class="wk-o-${t}"${t === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+function wmsg(t, ok, color) { const m = $('wmsg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.style.color = color || ''; m.textContent = t; }
+function renderWeeks() {
+  $('weeks').innerHTML = `<table><tr><th>週次</th><th>開始日期（週一）</th><th>類型</th><th>備註</th><th></th></tr>` + WEEKS.map((w, i) => i === EDITING
+    ? `<tr class="wk-editing" data-i="${i}"><td>${esc(w.week)}</td><td><input type="date" id="e-start" value="${esc(w.start)}"></td><td>${typeSel('e-type', w.type)}</td><td><input id="e-note" value="${esc(w.note)}"></td>
+       <td><button class="green" data-act="save">儲存</button> <button class="gray" data-act="cancel">取消</button></td></tr>`
+    : `<tr data-i="${i}"><td>${esc(w.week)}</td><td>${esc(w.start)}</td><td>${typeTag(w.type)} <button class="gray wk-flip" data-act="flip" title="改成${w.type === '社團' ? '班會' : '社團'}">⇄</button></td><td>${esc(w.note)}</td>
+       <td><button class="gray" data-act="edit">編輯</button> <button class="red" data-act="del">刪除</button></td></tr>`).join('') + '</table>';
+  syncTypeColor();
+}
+// [修正] 編輯：原本用 onclick 字串帶參數（備註有引號就壞掉、表單在上方看不到有沒有反應）→ 改成該列直接變成可編輯
+$('weeks').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-act]'); if (!b) return;
+  const i = Number(b.closest('tr').dataset.i), w = WEEKS[i], act = b.dataset.act;
+  if (act === 'edit') { EDITING = i; renderWeeks(); $('e-note').focus(); }
+  else if (act === 'cancel') { EDITING = null; renderWeeks(); }
+  else if (act === 'save') putWeek({ week: w.week, start: $('e-start').value, type: $('e-type').value, note: $('e-note').value });
+  else if (act === 'flip') putWeek({ week: w.week, start: w.start, type: w.type === '社團' ? '班會' : '社團', note: w.note });
+  else if (act === 'del') google.script.run.withSuccessHandler(r => { wmsg(r.message, true); load(); }).withFailureHandler(weekFail).deleteWeekSetting(w.week);
+});
+function weekFail(e) { if (DaidiaoUI.isCancelled(e)) wmsg('已取消送出', false, '#e74c3c'); else wmsg(e.message); }
+function putWeek(w) {
+  if (!w.week || !w.start) { wmsg('請填週次與日期'); return; }
+  google.script.run.withSuccessHandler(r => { wmsg(r.message, true); load(); }).withFailureHandler(weekFail).saveWeekSetting(w);
+}
+function saveWeek() { putWeek({ week: $('w-week').value, start: $('w-start').value, type: $('w-type').value, note: $('w-note').value }); }
+function genWeeks() {
+  const g = { first: $('g-first').value, last: $('g-last').value, firstType: $('g-type').value, existing: WEEKS.length };
+  try { DaidiaoLogic.planWeekSettings(g); } catch (e) { wmsg(e.message); return; }
+  google.script.run.withSuccessHandler(r => { wmsg(r.message, true); load(); }).withFailureHandler(weekFail).generateWeekSettings(g);
+}
+function syncTypeColor() { document.querySelectorAll('select.wk-type').forEach(el => { el.dataset.v = el.value; }); }
+document.addEventListener('change', e => { if (e.target.matches('select.wk-type')) syncTypeColor(); });
+syncTypeColor();
+
+// ---- 段考日設定 ----
+let EXAMS = [];
+function exmsg(t, ok, color) { const m = $('exmsg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.style.color = color || ''; m.textContent = t; }
+function examFail(e) { if (DaidiaoUI.isCancelled(e)) exmsg('已取消送出', false, '#e74c3c'); else exmsg(e.message); }
+function renderExams() {
+  if (!EXAMS.length) { $('exams').innerHTML = '<div class="sub">尚未設定段考日。</div>'; return; }
+  $('exams').innerHTML = `<table><tr><th>日期</th><th>名稱</th><th></th></tr>` + EXAMS.map((x, i) =>
+    `<tr data-i="${i}"><td>${esc(x.date)}</td><td>${esc(x.name || '—')}</td><td><button class="red" data-act="del">刪除</button></td></tr>`).join('') + '</table>';
+}
+$('exams').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-act]'); if (!b) return;
+  const i = Number(b.closest('tr').dataset.i), x = EXAMS[i];
+  if (b.dataset.act === 'del') google.script.run.withSuccessHandler(r => { exmsg(r.message, true); load(); }).withFailureHandler(examFail).deleteExamDay(x.date);
+});
+function saveExam() {
+  const p = { date: $('ex-date').value, name: $('ex-name').value };
+  if (!p.date) { exmsg('請填段考日期'); return; }
+  google.script.run.withSuccessHandler(r => { exmsg(r.message, true); load(); }).withFailureHandler(examFail).saveExamDay(p);
+}
+function saveExamRange() {
+  const p = { start: $('ex-start').value, end: $('ex-end').value, name: $('ex-rname').value };
+  if (!p.start || !p.end) { exmsg('請填開始與結束日期'); return; }
+  google.script.run.withSuccessHandler(r => { exmsg(r.message, true); load(); }).withFailureHandler(examFail).saveExamDayRange(p);
+}
+load();
+
+// ---- 從舊表同步（單向；只有按鈕才會執行）----
+function symsg(t, ok) { const m = $('sync-msg'); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = t; }
+function loadSync() {
+  google.script.run.withSuccessHandler(s => {
+    $('sync-id').value = s.legacyId || ''; $('sync-keep').value = (s.keepAccounts || []).join('、');
+    $('sync-last').textContent = s.last ? `上次同步：${s.last.time}（${s.last.who || '—'}）${s.last.summary}` : '尚未同步過。';
+  }).withFailureHandler(e => symsg(e.message)).getLegacySyncStatus();
+}
+function renderSync(r) {
+  const fx = r.fixes || {}, c = r.config || {};
+  const rows = (r.tables || []).map(t => `<tr><td>${esc(t.name)}</td><td>${t.legacyRows}</td><td>${t.written}</td><td>${t.previousRows}</td><td>${(t.unmapped && t.unmapped.length) ? '舊表多的欄位未帶入：' + esc(t.unmapped.join('、')) : ''}</td></tr>`).join('');
+  const li = [];
+  li.push(`系統設定：更新 ${c.updated || 0} 項、新增 ${c.added || 0} 項、未變 ${c.unchanged || 0} 項；新表專用項目不覆蓋（${(c.skipped && c.skipped.length) ? c.skipped.map(esc).join('、') : '無'}）`);
+  li.push(`修正 ${fx.rowsFixed || 0} 列：已取消紀錄寄信欄錯位 ${(fx.cancelled || []).length} 列` + (fx.cancelled && fx.cancelled.length ? '（' + fx.cancelled.map(x => esc(x.serial)).join('、') + '）' : '') + `；重複流水號改號 ${(fx.serialRenamed || []).length} 筆` + (fx.serialRenamed && fx.serialRenamed.length ? '（' + fx.serialRenamed.map(x => esc(x.from) + ' → ' + esc(x.to)).join('、') + '）' : ''));
+  if (fx.errorCells && fx.errorCells.length) li.push(`清掉 ${fx.errorCells.length} 個錯誤儲存格：` + fx.errorCells.map(x => `${esc(x.table)} 第${x.row}列「${esc(x.header)}」(${esc(x.value)})`).join('、'));
+  if (r.kept && r.kept.length) li.push('保留在「教師email」的新表帳號：' + r.kept.map(esc).join('、'));
+  (r.warnings || []).forEach(w => li.push('⚠ ' + esc(w)));
+  $('sync-result').innerHTML = `<div class="sync-done" style="margin-top:10px"><b>✅ 同步完成</b>（${esc(r.finishedAt)}，耗時 ${Math.round((r.durationMs || 0) / 100) / 10} 秒）
+    <table style="margin-top:6px"><tr><th>工作表</th><th>舊表筆數</th><th>寫入新表</th><th>覆蓋前新表</th><th>備註</th></tr>${rows}</table>
+    <ul style="margin:8px 0 0 18px">${li.map(x => '<li>' + x.replace(/^(?!<)/, '') + '</li>').join('')}</ul></div>`;
+}
+function runSync() {
+  const keep = $('sync-keep').value.split(/[、,，;\s]+/).map(x => x.trim()).filter(Boolean);
+  $('sync-btn').disabled = true; $('sync-result').innerHTML = ''; symsg('同步中…（請稍候，不要關閉頁面）', true);
+  google.script.run.withSuccessHandler(r => { $('sync-btn').disabled = false; symsg('同步完成', true); renderSync(r); loadSync(); load(); })
+    .withFailureHandler(e => { $('sync-btn').disabled = false; if (DaidiaoUI.isCancelled(e)) symsg('已取消，沒有同步'); else symsg(e.message); })
+    .syncFromLegacy({ legacyId: $('sync-id').value, keepAccounts: keep });
+}
+loadSync();
+</script></body></html>

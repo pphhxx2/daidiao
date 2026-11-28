@@ -1,0 +1,98 @@
+<!-- 自動產生（tools/build.py）自 tools/pages/admin_archive.html -->
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>封存管理</title>
+    <!-- 注入：API 層（正式版設定 DAIDIAO_API_URL 後 mock 不會被使用）+ 前端商業邏輯 + 共用畫面功能 -->
+    <script src="js/config.js"></script>
+    <script src="mock/gas-shim.js"></script>
+    <script src="mock/seed-data.js"></script>
+    <script src="mock/gas-bundle.js"></script>
+    <script src="mock/mock-backend.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/logic/shared.gen.js"></script>
+    <script src="js/logic/store.js"></script>
+    <script src="js/logic/templates.js"></script>
+    <script src="js/logic/app.js"></script>
+    <script src="js/gas-compat.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/standalone-bar.js"></script>
+    <link rel="stylesheet" href="css/glass-theme.css">
+    <script src="js/theme.js"></script>
+
+<link rel="stylesheet" href="css/admin-extra.css">
+</head><body><div class="wrap">
+<a class="back" href="index.html">← 回首頁</a>
+<h1>🗄️ 封存管理（管理員）</h1>
+<div class="sub">查看已封存的調課與代課紀錄，必要時可取消封存，資料會搬回申請表，狀態與寄信勾選也會還原。</div>
+<div class="card"><div class="row">
+  <input type="date" id="start-date"> <span>至</span> <input type="date" id="end-date">
+  <input id="kw" placeholder="關鍵字（姓名、單號、班級…）">
+  <button onclick="search()">查詢</button><span id="msg" class="msg"></span></div></div>
+<div class="card"><b>調課紀錄</b><div id="swaps"></div></div>
+<div class="card"><b>代課紀錄</b><div id="subs"></div></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id), esc = DaidiaoUI.esc;
+const today = new Date();
+const _pad = (n) => String(n).padStart(2, '0');
+const _y = today.getFullYear(), _m = today.getMonth();
+const _last = new Date(_y, _m + 1, 0).getDate();
+$('start-date').value = _y + '-' + _pad(_m + 1) + '-01';
+$('end-date').value = _y + '-' + _pad(_m + 1) + '-' + _pad(_last);
+function statusCls(s) {
+  const v = String(s || '');
+  if (v.includes('通過')) return 'status-pass';
+  if ((window.DaidiaoUI && DaidiaoUI.isRejectStatus) ? DaidiaoUI.isRejectStatus(v) : (v.includes('未過') || /駁回|退回|退件/.test(v))) return 'status-fail';
+  if (v.includes('取消') || v.includes('作廢')) return 'status-cancel';
+  return 'status-wait';
+}
+function search() {
+  google.script.run.withSuccessHandler(r => {
+    $('swaps').innerHTML = r.swaps.length ? `<table><tr><th>單號</th><th>狀態</th><th>調課</th><th>被調</th><th>封存時間</th><th>修改</th><th>取消封存</th></tr>` + r.swaps.map(x =>
+      `<tr data-swap-serial="${esc(x.serial)}"><td class="arch-serial" style="white-space:nowrap">${esc(x.serial)}</td><td class="arch-status" style="white-space:nowrap"><span class="tag ${statusCls(x.status)}">${esc((window.DaidiaoUI && DaidiaoUI.statusLabel) ? DaidiaoUI.statusLabel(x.status) : x.status)}</span></td><td class="arch-sideA">${esc(x.teacherA)} ${esc(x.dateA)} ${esc(x.periodA)} ${esc(x.classA)} ${esc(x.courseA)}</td>
+       <td class="arch-sideB">${esc(x.teacherB)} ${esc(x.dateB)} ${esc(x.periodB)} ${esc(x.classB)} ${esc(x.courseB)}</td><td style="white-space:nowrap">${esc(x.archiveTime)}</td>
+       <td style="white-space:nowrap"><button type="button" class="dd-card-edit-btn" style="white-space:nowrap" onclick="DaidiaoUI.openAuditEditModal('swap','${esc(x.serial)}')">✏️ 編輯</button></td>
+       <td style="white-space:nowrap"><button class="gray" style="white-space:nowrap" onclick="un('swap','${esc(x.serial)}',false)">取消封存</button></td></tr>`).join('') + '</table>' : '<div class="sub">沒有資料</div>';
+    $('subs').innerHTML = r.subs.length ? `<table><tr><th>單號</th><th>狀態</th><th>原授課 → 代課</th><th>日期節次</th><th>班級科目</th><th>經費</th><th>封存時間</th><th>修改</th><th>取消封存</th></tr>` + r.subs.map(x =>
+      `<tr data-sub-serial="${esc(x.serial)}"><td class="arch-serial" style="white-space:nowrap">${esc(x.serial)}</td><td class="arch-status" style="white-space:nowrap"><span class="tag ${statusCls(x.status)}">${esc((window.DaidiaoUI && DaidiaoUI.statusLabel) ? DaidiaoUI.statusLabel(x.status) : x.status)}</span></td><td class="arch-teachers">${esc(x.origTeacher)} → ${esc(x.subTeacher)}</td><td class="arch-slot">${esc(x.date)} ${esc(x.period)}</td>
+       <td class="arch-course">${esc(x.className)} ${esc(x.course)} ${x.attr ? '(' + esc(x.attr) + ')' : ''}</td><td style="white-space:nowrap">${esc(x.fundType)}</td><td style="white-space:nowrap">${esc(x.archiveTime)}</td>
+       <td style="white-space:nowrap"><button type="button" class="dd-card-edit-btn" style="white-space:nowrap" onclick="DaidiaoUI.openAuditEditModal('sub','${esc(x.serial)}')">✏️ 編輯</button></td>
+       <td style="white-space:nowrap"><button class="gray" style="white-space:nowrap" onclick="un('sub','${esc(x.serial)}',false)">此節</button>${x.serial.includes('-') ? ` <button class="gray" style="white-space:nowrap" onclick="un('sub','${esc(x.serial)}',true)">整張單</button>` : ''}</td></tr>`).join('') + '</table>' : '<div class="sub">沒有資料</div>';
+    google.script.run.withSuccessHandler(diffs => {
+      if (!diffs) return;
+      document.querySelectorAll('tr[data-swap-serial]').forEach(tr => {
+        const d = diffs[tr.dataset.swapSerial];
+        if (!d || !Object.keys(d).length) return;
+        const stTd = tr.querySelector('.arch-status');
+        if (stTd) stTd.insertAdjacentHTML('beforeend', `<div style="margin-top:4px"><span class="dd-edited-card-badge" style="height:22px;padding:0 8px;font-size:.78em">✎ 已修改</span></div>`);
+        const aHits = ['teacherA', 'dateA', 'periodA', 'classA', 'courseA'].filter(k => d[k]).map(k => `${d[k].label}:${d[k].oldVal}`);
+        if (aHits.length) { const td = tr.querySelector('.arch-sideA'); td.classList.add('dd-edited-td'); td.insertAdjacentHTML('beforeend', `<div class="dd-edited-subnote">✎ 原：${esc(aHits.join(' / '))}</div>`); }
+        const bHits = ['teacherB', 'dateB', 'periodB', 'classB', 'courseB'].filter(k => d[k]).map(k => `${d[k].label}:${d[k].oldVal}`);
+        if (bHits.length) { const td = tr.querySelector('.arch-sideB'); td.classList.add('dd-edited-td'); td.insertAdjacentHTML('beforeend', `<div class="dd-edited-subnote">✎ 原：${esc(bHits.join(' / '))}</div>`); }
+      });
+      document.querySelectorAll('tr[data-sub-serial]').forEach(tr => {
+        const id = tr.dataset.subSerial, base = id.split('-')[0];
+        const d = Object.assign({}, diffs[base] || {}, diffs[id] || {});
+        if (!Object.keys(d).length) return;
+        const stTd = tr.querySelector('.arch-status');
+        if (stTd) stTd.insertAdjacentHTML('beforeend', `<div style="margin-top:4px"><span class="dd-edited-card-badge" style="height:22px;padding:0 8px;font-size:.78em">✎ 已修改</span></div>`);
+        const tHits = ['orig', 'sub'].filter(k => d[k]).map(k => `${d[k].label}:${d[k].oldVal}`);
+        if (tHits.length) { const td = tr.querySelector('.arch-teachers'); td.classList.add('dd-edited-td'); td.insertAdjacentHTML('beforeend', `<div class="dd-edited-subnote">✎ 原：${esc(tHits.join(' / '))}</div>`); }
+        const sHits = ['date', 'period'].filter(k => d[k]).map(k => d[k].oldVal);
+        if (sHits.length) { const td = tr.querySelector('.arch-slot'); td.classList.add('dd-edited-td'); td.insertAdjacentHTML('beforeend', `<div class="dd-edited-subnote">✎ 原：${esc(sHits.join(' '))}</div>`); }
+        const cHits = ['cls', 'course', 'attr'].filter(k => d[k]).map(k => d[k].oldVal);
+        if (cHits.length) { const td = tr.querySelector('.arch-course'); td.classList.add('dd-edited-td'); td.insertAdjacentHTML('beforeend', `<div class="dd-edited-subnote">✎ 原：${esc(cHits.join(' '))}</div>`); }
+      });
+    }).withFailureHandler(() => {}).getAuditEditDiffs();
+  }).withFailureHandler(e => { $('msg').className = 'msg err'; $('msg').textContent = e.message; })
+    .getArchivedRecords({ start: $('start-date').value, end: $('end-date').value, keyword: $('kw').value.trim() });
+}
+function un(kind, serial, whole) {
+  google.script.run.withSuccessHandler(r => { $('msg').className = 'msg ok'; $('msg').textContent = r.message; search(); })
+    .withFailureHandler(e => { $('msg').className = 'msg err'; $('msg').textContent = e.message; }).unarchiveRecord(kind, serial, whole);
+}
+search();
+</script></body></html>

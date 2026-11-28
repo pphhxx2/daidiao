@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>資料匯出備份</title>
+    <script src="js/config.js"></script>
+    <script src="mock/gas-shim.js"></script>
+    <script src="mock/seed-data.js"></script>
+    <script src="mock/gas-bundle.js"></script>
+    <script src="mock/mock-backend.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/logic/shared.gen.js"></script>
+    <script src="js/logic/store.js"></script>
+    <script src="js/logic/templates.js"></script>
+    <script src="js/logic/app.js"></script>
+    <script src="js/gas-compat.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/standalone-bar.js"></script>
+    <script src="js/xlsx-lite.js"></script>
+    <link rel="stylesheet" href="css/glass-theme.css">
+    <script src="js/theme.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+      :root { --primary-blue: #3498db; --bg-color: #f4f6f9; --text-color: #2c3e50; --border-color: #bdc3c7; }
+      body { font-family: 'Noto Sans TC', sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+      .container { max-width: 1000px; width: 100%; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+      .header-section { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid #eee; padding-bottom: 15px; }
+      .header-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; }
+      h2 { margin: 0; color: #2c3e50; font-size: 1.8em; line-height: 1.25; }
+      .user-info { font-size: 0.92rem; font-weight: 500; color: #7f8c8d; line-height: 1.25; white-space: nowrap; }
+      .user-info .user-role { color: #7e6aa3; font-weight: 600; }
+      .control-panel { background-color: #f1f3f5; padding: 20px; border-radius: 8px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+      .date-group { display: flex; align-items: center; gap: 8px; }
+      input[type="date"] { padding: 8px; border: 1px solid var(--border-color); border-radius: 5px; font-family: inherit; }
+      .btn { padding: 8px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-family: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+      .btn-home { background: #95a5a6; color: #fff; }
+      .btn-home:hover { background: #7f8c8d; }
+      .btn-export { background: #0f766e; color: #fff; font-size: 1.02em; height: 42px; padding: 0 22px; }
+      .btn-export:hover { background: #115e59; }
+      .btn-export:disabled { background: #94a3b8; cursor: not-allowed; }
+      .dd-all-data { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #1e293b; cursor: pointer; white-space: nowrap; }
+      .dd-sets { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 18px; padding: 14px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
+      .dd-sets label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: #334155; }
+      .preview-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+      .preview-table th, .preview-table td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+      .preview-table th { background: #f1f5f9; color: #334155; }
+      .preview-table td.num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .dd-export-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .dd-export-msg { color: #64748b; font-size: 0.95em; }
+      .dd-export-msg.ok { color: #047857; }
+      .dd-export-msg.err { color: #b91c1c; }
+      .loading-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.7); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2000; }
+      .spinner { width: 40px; height: 40px; border: 4px solid #ddd; border-top-color: #3498db; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 10px; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      body.dd-export-all .date-group, body.dd-export-all #dd-month-nav, body.dd-export-all #dd-date-mode { opacity: 0.45; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="loading" class="loading-overlay">
+      <div class="spinner"></div>
+      <div style="color:#555; font-weight:bold;">資料讀取中...</div>
+    </div>
+    <div class="container">
+      <div class="header-section">
+        <div class="header-title">
+          <h2>💾 資料匯出備份</h2>
+          <div id="user-info" class="user-info">讀取使用者資訊...</div>
+        </div>
+        <a href="index.html" class="btn btn-home">🏠 返回首頁</a>
+      </div>
+
+      <div class="control-panel">
+        <div class="date-group">
+          <label>日期範圍：</label>
+          <input type="date" id="start-date">
+          <span>至</span>
+          <input type="date" id="end-date">
+        </div>
+        <label class="dd-all-data"><input type="checkbox" id="dd-all-data"> 全部資料</label>
+      </div>
+
+      <div class="dd-sets" id="dd-sets">
+        <label><input type="checkbox" value="調課申請" checked> 調課申請</label>
+        <label><input type="checkbox" value="代課申請" checked> 代課申請</label>
+        <label><input type="checkbox" value="調課紀錄" checked> 調課紀錄（已封存）</label>
+        <label><input type="checkbox" value="代課紀錄" checked> 代課紀錄（已封存）</label>
+        <label><input type="checkbox" value="人員" checked> 人員／教師名單</label>
+        <label><input type="checkbox" value="系統設定" checked> 系統設定</label>
+      </div>
+
+      <div id="preview-area"></div>
+      <div class="dd-export-actions">
+        <button type="button" class="btn btn-export" id="btn-export" disabled>匯出 Excel</button>
+        <span class="dd-export-msg" id="export-msg"></span>
+      </div>
+    </div>
+
+    <script>
+      let lastBackup = null;
+
+      window.onload = function () {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        document.getElementById('start-date').value = yyyy + '-' + mm + '-01';
+        const lastDay = new Date(yyyy, today.getMonth() + 1, 0);
+        document.getElementById('end-date').value = yyyy + '-' + mm + '-' + String(lastDay.getDate()).padStart(2, '0');
+
+        document.getElementById('dd-all-data').addEventListener('change', function () {
+          document.body.classList.toggle('dd-export-all', this.checked);
+          doQuery();
+        });
+        document.getElementById('dd-sets').addEventListener('change', doQuery);
+        document.getElementById('btn-export').addEventListener('click', doExport);
+
+        google.script.run
+          .withSuccessHandler(initUser)
+          .withFailureHandler(showError)
+          .getLoginInfo();
+      };
+
+      function initUser(info) {
+        if (!info.valid) {
+          document.getElementById('loading').style.display = 'none';
+          alert(info.message);
+          return;
+        }
+        const userDisplay = document.getElementById('user-info');
+        if (info.isAdmin) {
+          userDisplay.innerHTML = '<span class="user-role">★ 管理員</span> ' + info.name + ' 老師';
+          doQuery();
+        } else {
+          document.getElementById('loading').style.display = 'none';
+          userDisplay.textContent = info.name + ' 老師';
+          alert('權限不足：此頁面僅供管理員存取。');
+          window.location.href = info.scriptUrl || 'index.html';
+        }
+      }
+
+      function showError(err) {
+        document.getElementById('loading').style.display = 'none';
+        alert('發生錯誤：' + (err && err.message ? err.message : err));
+      }
+
+      function selectedSets() {
+        return [...document.querySelectorAll('#dd-sets input:checked')].map(i => i.value);
+      }
+
+      function taipeiFileStamp() {
+        const s = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Taipei' });
+        const m = String(s).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+        if (!m) return 'export';
+        return m[1] + m[2] + m[3] + '-' + m[4] + m[5];
+      }
+
+      window.doQuery = function doQuery() {
+        const sets = selectedSets();
+        const allDates = document.getElementById('dd-all-data').checked;
+        const start = document.getElementById('start-date').value;
+        const end = document.getElementById('end-date').value;
+        const area = document.getElementById('preview-area');
+        const btn = document.getElementById('btn-export');
+        const msg = document.getElementById('export-msg');
+        msg.textContent = '';
+        msg.className = 'dd-export-msg';
+        if (!sets.length) {
+          lastBackup = null;
+          area.innerHTML = '<p style="color:#888">請至少勾選一個資料集。</p>';
+          btn.disabled = true;
+          document.getElementById('loading').style.display = 'none';
+          return;
+        }
+        google.script.run
+          .withSuccessHandler(res => {
+            document.getElementById('loading').style.display = 'none';
+            lastBackup = res;
+            const rows = (res.counts || []).map(c => {
+              const detail = (c.parts || []).map(p => p.available ? (p.name + ' ' + p.count + ' 列') : (p.name + '（無此表）')).join('、');
+              const note = !c.available ? '目前沒有此工作表' : ((c.id === '人員' || c.id === '系統設定') ? '不受日期範圍影響' : (allDates ? '全部資料' : '依日期範圍'));
+              return '<tr><td>' + c.id + '</td><td class="num">' + (c.available ? c.count : '—') + '</td><td>' + note + (detail && detail !== c.id + ' ' + c.count + ' 列' ? '（' + detail + '）' : '') + '</td></tr>';
+            }).join('');
+            const total = (res.counts || []).reduce((a, c) => a + (c.available ? c.count : 0), 0);
+            area.innerHTML = '<table class="preview-table"><thead><tr><th>資料集</th><th>筆數</th><th>說明</th></tr></thead><tbody>' +
+              rows + '</tbody></table><div style="margin:-8px 0 16px;color:#64748b">預覽合計 ' + total + ' 列（不含標題列）</div>';
+            btn.disabled = !(res.sheets && res.sheets.length);
+          })
+          .withFailureHandler(err => {
+            document.getElementById('loading').style.display = 'none';
+            lastBackup = null;
+            btn.disabled = true;
+            area.innerHTML = '';
+            msg.className = 'dd-export-msg err';
+            msg.textContent = (err && err.message) || String(err);
+          })
+          .getExportBackup({ sets: sets, start: start, end: end, allDates: allDates });
+      };
+
+      async function doExport() {
+        const msg = document.getElementById('export-msg');
+        const btn = document.getElementById('btn-export');
+        msg.className = 'dd-export-msg';
+        msg.textContent = '正在產生檔案…';
+        btn.disabled = true;
+        try {
+          const sets = selectedSets();
+          const allDates = document.getElementById('dd-all-data').checked;
+          const start = document.getElementById('start-date').value;
+          const end = document.getElementById('end-date').value;
+          const res = await new Promise((resolve, reject) => {
+            google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)
+              .getExportBackup({ sets: sets, start: start, end: end, allDates: allDates });
+          });
+          lastBackup = res;
+          const xsheets = (res.sheets || []).filter(s => s.available !== false).map(s => ({
+            name: s.name,
+            rows: [s.headers || []].concat(s.rows || [])
+          }));
+          if (!xsheets.length) throw new Error('沒有可匯出的資料');
+          const filename = '代調課備份_' + taipeiFileStamp() + '.xlsx';
+          let blob;
+          try {
+            if (!window.XlsxLite || !XlsxLite.write) throw new Error('no writer');
+            const buf = await XlsxLite.write(xsheets);
+            blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+          } catch (e) {
+            blob = await csvZipFallback_(xsheets);
+          }
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = filename.replace(/\.xlsx$/i, blob.type.indexOf('zip') >= 0 ? '.zip' : '.xlsx');
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+          msg.className = 'dd-export-msg ok';
+          msg.textContent = '已下載 ' + a.download;
+        } catch (err) {
+          msg.className = 'dd-export-msg err';
+          msg.textContent = (err && err.message) || String(err);
+        }
+        btn.disabled = false;
+      }
+
+      async function csvZipFallback_(sheets) {
+        const escapeCsv = (v) => {
+          const s = String(v == null ? '' : v);
+          return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        };
+        const files = sheets.map(s => ({
+          name: (s.name || 'sheet') + '.csv',
+          text: (s.rows || []).map(r => r.map(escapeCsv).join(',')).join('\r\n')
+        }));
+        // 以最簡 store-ZIP 包裝（即使沒有 xlsx 寫入也能下載）
+        const TE = new TextEncoder();
+        const encoded = files.map(f => {
+          const raw = TE.encode('\ufeff' + f.text);
+          return { name: f.name, raw, nameBytes: TE.encode(f.name) };
+        });
+        let size = 22;
+        encoded.forEach(f => { size += 30 + 46 + f.nameBytes.length * 2 + f.raw.length; });
+        const out = new Uint8Array(size);
+        const dv = new DataView(out.buffer);
+        let p = 0, offs = [];
+        const crc32 = (u8) => {
+          let c = 0xFFFFFFFF;
+          for (let i = 0; i < u8.length; i++) {
+            c ^= u8[i];
+            for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 8);
+          }
+          return (c ^ 0xFFFFFFFF) >>> 0;
+        };
+        encoded.forEach(f => {
+          offs.push(p);
+          const crc = crc32(f.raw);
+          dv.setUint32(p, 0x04034b50, true);
+          dv.setUint16(p + 4, 20, true);
+          dv.setUint16(p + 8, 0, true);
+          dv.setUint32(p + 14, crc, true);
+          dv.setUint32(p + 18, f.raw.length, true);
+          dv.setUint32(p + 22, f.raw.length, true);
+          dv.setUint16(p + 26, f.nameBytes.length, true);
+          out.set(f.nameBytes, p + 30);
+          out.set(f.raw, p + 30 + f.nameBytes.length);
+          p += 30 + f.nameBytes.length + f.raw.length;
+        });
+        const mid = p;
+        encoded.forEach((f, i) => {
+          const crc = crc32(f.raw);
+          dv.setUint32(p, 0x02014b50, true);
+          dv.setUint32(p + 16, crc, true);
+          dv.setUint32(p + 20, f.raw.length, true);
+          dv.setUint32(p + 24, f.raw.length, true);
+          dv.setUint16(p + 28, f.nameBytes.length, true);
+          dv.setUint32(p + 42, offs[i], true);
+          out.set(f.nameBytes, p + 46);
+          p += 46 + f.nameBytes.length;
+        });
+        dv.setUint32(p, 0x06054b50, true);
+        dv.setUint16(p + 8, encoded.length, true);
+        dv.setUint16(p + 10, encoded.length, true);
+        dv.setUint32(p + 12, p - mid, true);
+        dv.setUint32(p + 16, mid, true);
+        return new Blob([out], { type: 'application/zip' });
+      }
+    </script>
+  </body>
+</html>

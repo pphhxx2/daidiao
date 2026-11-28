@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>模擬寄件匣（單機版）</title>
+  <script src="js/config.js"></script>
+  <script src="mock/gas-shim.js"></script>
+  <script src="mock/seed-data.js"></script>
+  <script src="mock/gas-bundle.js"></script>
+  <script src="mock/mock-backend.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/standalone-bar.js"></script>
+  <link rel="stylesheet" href="css/glass-theme.css">
+  <script src="js/theme.js"></script>
+  <style>
+    body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;margin:0;background:#f5f6fa;color:#2d3436;display:flex;height:100vh}
+    #list{width:360px;overflow:auto;border-right:1px solid #ccc;background:#fff}
+    #list h1{font-size:17px;margin:0;padding:12px;background:#e17055;color:#fff}
+    .item{padding:10px 12px;border-bottom:1px solid #eee;cursor:pointer} .item:hover,.item.on{background:#ffeaa7}
+    .item small{color:#636e72;display:block}
+    #view{flex:1;display:flex;flex-direction:column} #meta{padding:10px 14px;background:#fff;border-bottom:1px solid #ccc;font-size:14px}
+    iframe{flex:1;border:0;background:#fff}
+    .empty{padding:20px;color:#636e72}
+  </style>
+</head>
+<body>
+  <div id="list"><h1>📧 模擬寄件匣</h1><div class="empty" style="font-size:13px">單機版不會真的寄出 Email；原本 MailApp.sendEmail 寄出的信都存在這裡（含行事曆按鈕連結）。 <a href="index.html">回首頁</a></div></div>
+  <div id="view"><div id="meta" class="empty">請選擇左側信件</div><iframe id="frame"></iframe></div>
+<script>
+  const box = DaidiaoShim.outbox();
+  const list = document.getElementById('list');
+  if (!box.length) list.insertAdjacentHTML('beforeend', '<div class="empty">目前沒有信件。到「調課審核 / 代課審核」按寄信按鈕試試看。</div>');
+  // [需求#11] 內嵌圖片（cid）：預覽時把 cid: 換成圖檔資料，跟收件人在信箱看到的一樣（每位老師只有自己的留存聯）
+  const bodyOf = (m) => {
+    let h = m.htmlBody || ('<pre>' + (m.body || '') + '</pre>');
+    (m.inlineImages || []).forEach(im => { h = h.split('cid:' + im.cid).join(im.data ? `data:${im.mimeType || 'image/png'};base64,${im.data}` : ''); });
+    if (m.imagesPurged) h = '<div style="background:#ffeaa7;padding:6px 10px;font-size:13px">（較舊的信件：內嵌圖片已自動清除以節省瀏覽器空間）</div>' + h;
+    return h;
+  };
+  box.forEach((m, i) => {
+    const d = document.createElement('div'); d.className = 'item';
+    const n = (m.inlineImages || []).length;
+    d.innerHTML = `<b></b><small></small>`; d.querySelector('b').textContent = m.subject; d.querySelector('small').textContent = `${m.time}｜給 ${m.to}` + (n ? `｜🖼️ ${n} 張內嵌圖` : '');
+    d.onclick = () => { document.querySelectorAll('.item').forEach(x => x.classList.remove('on')); d.classList.add('on');
+      const meta = document.getElementById('meta');
+      meta.textContent = `寄件者：${m.name}　收件者：${m.to}　時間：${m.time}　主旨：${m.subject}` + (n ? `　內嵌圖片：${m.inlineImages.map(x => x.name).join('、')}` : '');
+      document.getElementById('frame').srcdoc = bodyOf(m); };
+    list.appendChild(d);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>模擬試算表（單機版後台）</title>
+  <script src="js/config.js"></script>
+  <script src="mock/gas-shim.js"></script>
+  <script src="mock/seed-data.js"></script>
+  <script src="mock/gas-bundle.js"></script>
+  <script src="mock/mock-backend.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/standalone-bar.js"></script>
+  <link rel="stylesheet" href="css/glass-theme.css">
+  <script src="js/theme.js"></script>
+  <style>
+    body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;margin:0;background:#f5f6fa;color:#2d3436}
+    header{background:#27ae60;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    header h1{font-size:18px;margin:0} header a{color:#fff}
+    .tabs{display:flex;gap:4px;padding:8px 12px 0;flex-wrap:wrap}
+    .tabs button{border:1px solid #ccc;border-bottom:none;background:#ecf0f1;padding:6px 12px;border-radius:6px 6px 0 0;cursor:pointer}
+    .tabs button.on{background:#fff;font-weight:bold}
+    .wrap{overflow:auto;background:#fff;margin:0 12px 12px;border:1px solid #ccc;max-height:calc(100vh - 150px)}
+    table{border-collapse:collapse;font-size:12px}
+    td,th{border:1px solid #dfe6e9;padding:2px 6px;white-space:nowrap;min-width:40px;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+    th{background:#f1f2f6;position:sticky;top:0;z-index:1} td.rh,th.rh{background:#f1f2f6;position:sticky;left:0;text-align:center}
+    tr:first-child td{background:#fffbe6;font-weight:bold}
+    td.sel{outline:2px solid #0984e3}
+    .hint{margin:6px 12px;font-size:13px;color:#636e72}
+  </style>
+</head>
+<body>
+  <header><h1>📄 模擬試算表</h1>
+    <span>這頁代替原本的 Google 試算表後台：可直接編輯儲存格；勾選「封存 / 取消封存」欄會觸發原本的 processOnEdit 觸發器。</span>
+    <a href="index.html">回系統首頁</a></header>
+  <div class="hint">點一下儲存格 = 選取（「即時課表查詢」會讀取選取的老師姓名）；雙擊 = 編輯文字；核取方塊直接點。</div>
+  <div class="tabs" id="tabs"></div>
+  <div class="wrap"><table id="grid"></table></div>
+<script>
+  const colName = (n) => { let s = ''; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  let book, current = new URLSearchParams(location.search).get('sheet');
+  function load() { book = DaidiaoMock.getBook(); if (!current || !book.sheets[current]) current = book.order[0]; render(); }
+  function render() {
+    document.getElementById('tabs').innerHTML = book.order.map(n => `<button class="${n === current ? 'on' : ''}" onclick="current='${n}';render()">${n}（${Math.max(0, (book.sheets[n] || []).length - (n === '系統設定' ? 0 : 1))}）</button>`).join('');
+    const data = book.sheets[current] || [];
+    const nc = Math.max(1, ...data.map(r => r.length));
+    let h = '<tr><th class="rh"></th>' + Array.from({ length: nc }, (_, j) => `<th>${colName(j)}</th>`).join('') + '</tr>';
+    data.forEach((r, i) => {
+      h += `<tr><td class="rh">${i + 1}</td>`;
+      for (let j = 0; j < nc; j++) {
+        const raw = r[j] === undefined ? '' : r[j];
+        const v = raw instanceof Date ? fmtDate(raw) : raw;   // 日期儲存格：顯示方式比照正式試算表
+        const cell = (v === true || v === false) ? `<input type="checkbox" ${v ? 'checked' : ''} onclick="toggle(${i + 1},${j + 1},this.checked)">` : esc(String(v));
+        h += `<td data-r="${i + 1}" data-c="${j + 1}" title="${esc(String(v))}">${cell}</td>`;
+      }
+      h += '</tr>';
+    });
+    document.getElementById('grid').innerHTML = h;
+  }
+  function fmtDate(d) { const U = DaidiaoShim.services.Utilities; return U.formatDate(d, 'Asia/Taipei', 'HH:mm') === '00:00' ? U.formatDate(d, 'Asia/Taipei', 'yyyy-MM-dd') : U.formatDate(d, 'Asia/Taipei', 'yyyy/M/d H:mm'); }
+  function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function toggle(r, c, val) { const n = DaidiaoMock.editCell(current, r, c, val); n.forEach(DaidiaoToast); load(); }
+  const grid = document.getElementById('grid');
+  grid.addEventListener('click', e => {
+    const td = e.target.closest('td[data-r]'); if (!td || e.target.tagName === 'INPUT') return;
+    document.querySelectorAll('td.sel').forEach(x => x.classList.remove('sel')); td.classList.add('sel');
+    localStorage.setItem(DaidiaoShim.KEY_SEL, td.title);
+  });
+  grid.addEventListener('dblclick', e => {
+    const td = e.target.closest('td[data-r]'); if (!td || td.querySelector('input')) return;
+    const nv = prompt(`編輯 ${current}!${colName(td.dataset.c - 1)}${td.dataset.r}`, td.title);
+    if (nv === null) return;
+    const v = /^-?\d+(\.\d+)?$/.test(nv) ? Number(nv) : nv;
+    DaidiaoMock.editCell(current, +td.dataset.r, +td.dataset.c, v).forEach(DaidiaoToast); load();
+  });
+  window.addEventListener('storage', load);
+  load();
+</script>
+</body>
+</html>
