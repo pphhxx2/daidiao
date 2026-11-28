@@ -39,6 +39,10 @@
       .u-badge.contact { background: #dcfce7; color: #166534; border: 1px solid #86efac; margin-left: 4px; }
       .u-badge.me { background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd; margin-left: 4px; }
       .u-badge.not-imp { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; margin-left: 4px; }
+      .u-badge.theme-glass { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+      .u-badge.theme-classic { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+      .u-badge.theme-unset { background: #f8fafc; color: #64748b; border: 1px dashed #94a3b8; }
+      #u-theme-summary { font-size: 13px; color: #475569; font-weight: 500; margin-left: 10px; }
       .u-pc-wrap { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; }
       .u-pc { padding: 2px 6px; border-radius: 5px; background: #f1f5f9; color: #334155; font-weight: 600; }
       .u-pc.zero { opacity: .45; font-weight: 400; }
@@ -219,6 +223,7 @@
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
     <div>
       <b>📋 全校人員與權限清單（共 <span id="u-total">0</span> 人）</b>
+      <span id="u-theme-summary"></span>
       <span style="font-size:12px;color:#64748b;margin-left:8px">⭐ 表示首頁調代課務承辦人</span>
     </div>
     <input id="u-search" placeholder="🔍 搜尋姓名、代碼、Email、職稱…" oninput="renderTable()" style="width:240px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px">
@@ -249,6 +254,7 @@
           <th style="text-align:center;width:44px" title="實支堂數">實</th>
           <th style="text-align:center;width:44px" title="輔導課堂數">輔</th>
           <th>Email（登入帳號）</th>
+          <th>畫面風格</th>
           <th>系統身分</th>
           <th>操作</th>
         </tr>
@@ -874,6 +880,24 @@ function roleBadge(role) {
   if (role === 'admin') return '<span class="u-badge admin">🛡️ 一般管理員</span>';
   return '<span class="u-badge teacher">👤 教師</span>';
 }
+function themeBadge(theme) {
+  const t = String(theme || '').trim().toLowerCase();
+  if (t === 'classic') return '<span class="u-badge theme-classic">經典</span>';
+  if (t === 'glass') return '<span class="u-badge theme-glass">磨砂玻璃</span>';
+  return '<span class="u-badge theme-unset" title="尚未自行選擇，實際畫面為磨砂玻璃">未選擇（預設磨砂玻璃）</span>';
+}
+function renderThemeSummary() {
+  const el = $('u-theme-summary');
+  if (!el) return;
+  let glass = 0, classic = 0, unset = 0;
+  (DATA.users || []).forEach(u => {
+    const t = String(u.theme || '').trim().toLowerCase();
+    if (t === 'classic') classic++;
+    else if (t === 'glass') glass++;
+    else unset++;
+  });
+  el.textContent = '磨砂玻璃 ' + glass + '、經典 ' + classic + '、未選擇 ' + unset;
+}
 let SELECTED_USERS = new Set();
 const SS_LAST_IMP = 'DAIDIAO_LAST_IMPORT_NAMES';
 let LAST_IMPORT_SET = (() => {
@@ -1083,7 +1107,7 @@ function renderInlineEditRow(u, colSpan, isSuper) {
 }
 function renderTable() {
   const isSuper = !!DATA.me.isSuperAdmin;
-  const colSpan = 11;
+  const colSpan = 12;
   const rows = filteredUsers_();
   $('u-tbody').innerHTML = rows.length ? rows.map(u => {
     const subj = subjLabel(u.code);
@@ -1113,6 +1137,7 @@ function renderTable() {
       <td>${esc(u.title || '—')}${!u.inTimetable ? '<span class="u-subj">(無課表)</span>' : ''}</td>
       ${numCell(pc.base)}${numCell(pc.over)}${numCell(pc.actual)}${numCell(pc.tutor)}
       <td>${esc(u.email || '—')}</td>
+      <td>${themeBadge(u.theme)}</td>
       <td>${roleCell}</td>
       <td><div class="u-actions">
         ${canEditRow ? `<button class="gray" data-act="edit" data-name="${esc(u.name)}">${isEditing ? '▲ 收合' : '✏️ 編輯'}</button>` : `<span style="font-size:12px;color:#94a3b8">${u.role === 'super_admin' ? '🔒 最高權限' : '🔒 同級鎖定'}</span>`}
@@ -1121,6 +1146,7 @@ function renderTable() {
     </tr>`;
     return isEditing ? (mainRow + renderInlineEditRow(u, colSpan, isSuper)) : mainRow;
   }).join('') : `<tr><td colspan="${colSpan}" style="text-align:center;color:#64748b;padding:20px">查無符合條件的人員資料</td></tr>`;
+  renderThemeSummary();
   updateBatchBar();
 }
 $('u-tbody').addEventListener('click', (e) => {
