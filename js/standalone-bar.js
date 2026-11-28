@@ -1,6 +1,7 @@
 /**
  * standalone-bar.js — 單機版工具列（左下角）：切換登入身分、模擬試算表、模擬寄件匣、重設資料；
- * 並把後端回傳的 notices（寄信被攔截、試算表 toast）顯示成提示。
+ * 並提供 DaidiaoToast（正式版與單機版都會用：切換畫面風格、後端 notices、寄信被攔截等）。
+ * Toast 樣式一律注入（不依賴單機工具列是否顯示）；正式版先前漏掉這段 CSS，提示會變成頁面中間的全寬色條。
  */
 (function () {
   const LS = window.localStorage;
@@ -40,7 +41,7 @@
     MockDate.UTC = RealDate.UTC;
     window.Date = MockDate;
   })();
-  const css = `
+  const barCss = `
   #sa-bar{position:fixed;left:12px;bottom:12px;z-index:99999;font:13px/1.4 "Noto Sans TC","Microsoft JhengHei",sans-serif;}
   #sa-bar .sa-pill{background:#2d3436;color:#fff;border-radius:20px;padding:6px 12px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);user-select:none}
   #sa-bar .sa-panel{display:none;position:absolute;bottom:38px;left:0;background:#fff;color:#2d3436;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.25);padding:12px;width:270px}
@@ -48,25 +49,40 @@
   #sa-bar select{width:100%;padding:4px;margin:4px 0 8px}
   #sa-bar a,#sa-bar button{display:block;width:100%;box-sizing:border-box;text-align:left;margin:3px 0;padding:5px 8px;border:1px solid #dfe6e9;border-radius:6px;background:#f8f9fa;color:#2d3436;text-decoration:none;font-size:13px;cursor:pointer}
   #sa-bar .sa-note{font-size:11px;color:#636e72;margin-top:6px}
-  #sa-toasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:100000;display:flex;flex-direction:column;gap:6px;max-width:90vw}
-  #sa-toasts div{background:#0984e3;color:#fff;padding:8px 14px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.25);font:14px "Noto Sans TC",sans-serif}
+  @media print{#sa-bar{display:none!important}}`;
+
+  /* 正式版與單機版共用：畫面上方正中的精簡浮動提示，不擋左下帳號列／右下浮動鈕 */
+  const toastCss = `
+  #sa-toasts{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:100000;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:min(520px,calc(100vw - 32px));box-sizing:border-box;pointer-events:none}
+  #sa-toasts div{background:#0984e3;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.22);font:14px/1.45 "Noto Sans TC","Microsoft JhengHei",sans-serif;box-sizing:border-box;width:fit-content;max-width:100%;text-align:center;pointer-events:auto}
   #sa-toasts div.mail{background:#e17055} #sa-toasts a{color:#fff;text-decoration:underline;margin-left:6px}
-  @media print{#sa-bar,#sa-toasts{display:none!important}}`;
+  @media print{#sa-toasts{display:none!important}}`;
+
+  function ensureToastStyle() {
+    if (document.getElementById('sa-toast-style') || !document.head) return;
+    const st = document.createElement('style');
+    st.id = 'sa-toast-style';
+    st.textContent = toastCss;
+    document.head.appendChild(st);
+  }
 
   function toast(n) {
+    n = n || {};
+    ensureToastStyle();
+    if (!document.body) return;
     let box = document.getElementById('sa-toasts');
-    if (!box) { box = document.createElement('div'); box.id = 'sa-toasts'; document.body.appendChild(box); }
+    if (!box) { box = document.createElement('div'); box.id = 'sa-toasts'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
     const d = document.createElement('div'); d.className = n.type || '';
-    d.textContent = n.text;
+    d.textContent = n.text || '';
     if (n.type === 'mail') { const a = document.createElement('a'); a.href = 'outbox.html'; a.target = '_blank'; a.textContent = '查看'; d.appendChild(a); }
-    box.appendChild(d); setTimeout(() => d.remove(), n.type === 'mail' ? 7000 : 4000);
+    box.appendChild(d); setTimeout(() => { d.remove(); if (box && !box.childElementCount) box.remove(); }, n.type === 'mail' ? 7000 : 4000);
   }
   window.addEventListener('daidiao-notice', (e) => (e.detail || []).forEach(toast));
   window.DaidiaoToast = toast;
 
   function build() {
     if (!window.DaidiaoApi || !window.DaidiaoApi.isMock()) return;
-    if (!document.getElementById('sa-style')) { const st = document.createElement('style'); st.id = 'sa-style'; st.textContent = css; document.head.appendChild(st); }
+    if (!document.getElementById('sa-style')) { const st = document.createElement('style'); st.id = 'sa-style'; st.textContent = barCss; document.head.appendChild(st); }
     const bar = document.createElement('div'); bar.id = 'sa-bar';
     let teachers = [];
     try {   // 依標題找「教師」「email」欄（不依欄位順序）
@@ -157,7 +173,7 @@
   }
   window.DaidiaoTestTools = { on: testToolsOn };
 
-  function ensure() { if (!document.getElementById('sa-bar')) build(); buildUserSwitch(); }
+  function ensure() { ensureToastStyle(); if (!document.getElementById('sa-bar')) build(); buildUserSwitch(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensure); else ensure();
   setInterval(ensure, 1000);   // 有些頁面會整個換掉 body（例如非本校帳號畫面），工具列要補回來
 })();
