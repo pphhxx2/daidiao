@@ -148,7 +148,7 @@
     ensureCss();
     const ov = document.createElement('div'); ov.id = 'dd-login';
     ov.innerHTML = `<div class="dd-lg-card" role="dialog" aria-label="登入">
-      <div class="dd-lg-logo">🗓️</div><h1>教師課務調整系統</h1>
+      <div class="dd-lg-logo">🗓️</div><h1>平鎮高中教師課務調整系統</h1>
       <p class="dd-lg-sub">請使用學校的 Google 帳號登入<br><b>@${DOMAIN}</b></p>
       <div class="dd-lg-msg" id="dd-lg-msg"></div>
       <div id="dd-lg-btn"></div>
@@ -171,10 +171,14 @@
     box.innerHTML = '';
     window.google.accounts.id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', logo_alignment: 'left', locale: 'zh-TW', width: 280 });
   }
+  const LOGIN_DOC_TITLE_ = '平鎮高中教師課務調整系統';   // 與首頁 h1 相同；登入畫面顯示時，分頁標題也跟它走
+  let savedDocTitle_ = null;
   function showOverlay(message, isError) {
     const go = () => {
       buildOverlay(); setMsg(message || '', !isError);
       document.documentElement.style.overflow = 'hidden';
+      if (savedDocTitle_ === null) savedDocTitle_ = document.title;
+      document.title = LOGIN_DOC_TITLE_;
       if (!el('dd-lg-btn').firstChild) renderButton();
     };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go, { once: true });
@@ -182,6 +186,7 @@
   function hideOverlay() {
     const ov = el('dd-login'); if (ov) ov.remove();
     document.documentElement.style.overflow = '';
+    if (savedDocTitle_ !== null) { document.title = savedDocTitle_; savedDocTitle_ = null; }
   }
   // ---------- 左下角：目前帳號與登出 ----------
   function shortLabel_(e) {

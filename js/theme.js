@@ -1,6 +1,7 @@
 /**
  * theme.js — 教師個人化介面風格管理
- * 預設跟隨系統設定「畫面風格」（沒有則 classic）；每位教師可在右下角 🎨 自行切換並記住偏好。
+ * 第一次登入（這個 email 在 userThemes 還沒有偏好）、尚未登入、或還不知道是誰：預設 glass（簡約磨砂玻璃）。
+ * 已選過風格的教師維持自己的選擇。系統設定「畫面風格」只作為後台顯示／管理員設定，不再覆蓋個人「尚未選擇」的情況。
  */
 (function () {
   const NS = (window.DaidiaoShim && window.DaidiaoShim.keys && String(window.DaidiaoShim.keys.token || '').replace(/token$/, '')) || 'DAIDIAO.s2.';
@@ -8,7 +9,7 @@
   const LS_MAP_KEY = NS + 'userThemes';
   const LEGACY_LS_KEY = 'DAIDIAO.uiStyle';
   const LEGACY_MAP_KEY = 'DAIDIAO.userThemes';
-  const DEFAULT_STYLE = 'classic';
+  const DEFAULT_STYLE = 'glass';  // 第一次登入、尚未登入：磨砂玻璃
 
   function migrateLegacyKeys() {
     try {
@@ -82,7 +83,7 @@
     const m = readMap();
     if (email && m[email]) return normalize(m[email]);
     if (name && name !== '讀取中...' && m[name]) return normalize(m[name]);
-    return systemStyle();
+    return DEFAULT_STYLE;   // 第一次登入／還不知道是誰：玻璃，不跟系統設定的 classic 走，以免閃一下
   }
 
   function apply(style, opt) {
@@ -179,7 +180,7 @@
     paintFloatBtn();
   }
 
-  // 系統設定尚未載入前先套用經典（或已記住的個人偏好）；Store.load 後會再 syncFromStore
+  // 系統設定尚未載入前先套用個人偏好（沒有則玻璃）；Store.load 後會再 syncFromStore（仍尊重個人偏好）
   try {
     apply(getSavedForCurrentUser(), { persistLocal: false, silent: true });
   } catch (e) {
