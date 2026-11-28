@@ -24,7 +24,29 @@
     <script src="js/theme.js"></script>
 
 <link rel="stylesheet" href="css/admin-extra.css">
-</head><body><div class="wrap">
+</head><body><style>
+/* 封存表：原授課→代課／日期節次單行，班級科目收窄，不橫向溢出 */
+#swaps, #subs { overflow-x: hidden; max-width: 100%; }
+.arch-tbl { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; }
+.arch-tbl th, .arch-tbl td { box-sizing: border-box; vertical-align: middle; padding: 6px 5px; overflow: hidden; }
+.arch-tbl col.arch-col-serial { width: 104px; }
+.arch-tbl col.arch-col-status { width: 80px; }
+.arch-tbl col.arch-col-teachers { width: 126px; }
+.arch-tbl col.arch-col-slot { width: 132px; }
+.arch-tbl col.arch-col-course { width: 100px; }
+.arch-tbl col.arch-col-fund { width: 72px; }
+.arch-tbl col.arch-col-time { width: 120px; }
+.arch-tbl col.arch-col-edit { width: 72px; }
+.arch-tbl col.arch-col-unarchive { width: 136px; }
+.arch-tbl th.arch-teachers, .arch-tbl th.arch-slot, .arch-tbl th.arch-course { white-space: nowrap; }
+.arch-tbl .arch-nowrap { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arch-tbl .arch-course-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arch-tbl .arch-serial, .arch-tbl .arch-status, .arch-tbl .arch-fund,
+.arch-tbl .arch-time, .arch-tbl .arch-edit, .arch-tbl .arch-unarchive { white-space: nowrap; }
+.arch-tbl .arch-edit button, .arch-tbl .arch-unarchive button { white-space: nowrap; }
+.arch-tbl .dd-edited-subnote { display: block; white-space: normal; margin-top: 2px; }
+</style>
+<div class="wrap">
 <a class="back" href="index.html">← 回首頁</a>
 <h1>🗄️ 封存管理（管理員）</h1>
 <div class="sub">查看已封存的調課與代課紀錄，必要時可取消封存，資料會搬回申請表，狀態與寄信勾選也會還原。</div>
@@ -52,16 +74,18 @@ function statusCls(s) {
 }
 function search() {
   google.script.run.withSuccessHandler(r => {
-    $('swaps').innerHTML = r.swaps.length ? `<table><tr><th>單號</th><th>狀態</th><th>調課</th><th>被調</th><th>封存時間</th><th>修改</th><th>取消封存</th></tr>` + r.swaps.map(x =>
-      `<tr data-swap-serial="${esc(x.serial)}"><td class="arch-serial" style="white-space:nowrap">${esc(x.serial)}</td><td class="arch-status" style="white-space:nowrap"><span class="tag ${statusCls(x.status)}">${esc((window.DaidiaoUI && DaidiaoUI.statusLabel) ? DaidiaoUI.statusLabel(x.status) : x.status)}</span></td><td class="arch-sideA">${esc(x.teacherA)} ${esc(x.dateA)} ${esc(x.periodA)} ${esc(x.classA)} ${esc(x.courseA)}</td>
-       <td class="arch-sideB">${esc(x.teacherB)} ${esc(x.dateB)} ${esc(x.periodB)} ${esc(x.classB)} ${esc(x.courseB)}</td><td style="white-space:nowrap">${esc(x.archiveTime)}</td>
-       <td style="white-space:nowrap"><button type="button" class="dd-card-edit-btn" style="white-space:nowrap" onclick="DaidiaoUI.openAuditEditModal('swap','${esc(x.serial)}')">✏️ 編輯</button></td>
-       <td style="white-space:nowrap"><button class="gray" style="white-space:nowrap" onclick="un('swap','${esc(x.serial)}',false)">取消封存</button></td></tr>`).join('') + '</table>' : '<div class="sub">沒有資料</div>';
-    $('subs').innerHTML = r.subs.length ? `<table><tr><th>單號</th><th>狀態</th><th>原授課 → 代課</th><th>日期節次</th><th>班級科目</th><th>經費</th><th>封存時間</th><th>修改</th><th>取消封存</th></tr>` + r.subs.map(x =>
-      `<tr data-sub-serial="${esc(x.serial)}"><td class="arch-serial" style="white-space:nowrap">${esc(x.serial)}</td><td class="arch-status" style="white-space:nowrap"><span class="tag ${statusCls(x.status)}">${esc((window.DaidiaoUI && DaidiaoUI.statusLabel) ? DaidiaoUI.statusLabel(x.status) : x.status)}</span></td><td class="arch-teachers">${esc(x.origTeacher)} → ${esc(x.subTeacher)}</td><td class="arch-slot">${esc(x.date)} ${esc(x.period)}</td>
-       <td class="arch-course">${esc(x.className)} ${esc(x.course)} ${x.attr ? '(' + esc(x.attr) + ')' : ''}</td><td style="white-space:nowrap">${esc(x.fundType)}</td><td style="white-space:nowrap">${esc(x.archiveTime)}</td>
-       <td style="white-space:nowrap"><button type="button" class="dd-card-edit-btn" style="white-space:nowrap" onclick="DaidiaoUI.openAuditEditModal('sub','${esc(x.serial)}')">✏️ 編輯</button></td>
-       <td style="white-space:nowrap"><button class="gray" style="white-space:nowrap" onclick="un('sub','${esc(x.serial)}',false)">此節</button>${x.serial.includes('-') ? ` <button class="gray" style="white-space:nowrap" onclick="un('sub','${esc(x.serial)}',true)">整張單</button>` : ''}</td></tr>`).join('') + '</table>' : '<div class="sub">沒有資料</div>';
+    $('swaps').innerHTML = r.swaps.length ? `<table class="arch-tbl arch-swap-tbl"><colgroup><col class="arch-col-serial"><col class="arch-col-status"><col class="arch-col-teachers"><col class="arch-col-slot"><col class="arch-col-course"><col class="arch-col-time"><col class="arch-col-edit"><col class="arch-col-unarchive"></colgroup><tr><th>單號</th><th>狀態</th><th class="arch-teachers">調課 → 被調</th><th class="arch-slot">日期節次</th><th class="arch-course">班級科目</th><th>封存時間</th><th>修改</th><th>取消封存</th></tr>` + r.swaps.map(x =>
+      `<tr data-swap-serial="${esc(x.serial)}"><td class="arch-serial">${esc(x.serial)}</td><td class="arch-status"><span class="tag ${statusCls(x.status)}">${esc((window.DaidiaoUI && DaidiaoUI.statusLabel) ? DaidiaoUI.statusLabel(x.status) : x.status)}</span></td><td class="arch-teachers" title="${esc(x.teacherA)} → ${esc(x.teacherB)}"><span class="arch-nowrap">${esc(x.teacherA)} → ${esc(x.teacherB)}</span></td><td class="arch-slot" title="${esc(x.dateA)} ${esc(x.periodA)} → ${esc(x.dateB)} ${esc(x.periodB)}"><span class="arch-nowrap">${esc(x.dateA)} ${esc(x.periodA)}</span><span class="arch-nowrap">${esc(x.dateB)} ${esc(x.periodB)}</span></td>
+       <td class="arch-course" title="${esc(x.classA)} ${esc(x.courseA)} / ${esc(x.classB)} ${esc(x.courseB)}"><span class="arch-course-text">${esc(x.classA)} ${esc(x.courseA)}</span><span class="arch-course-text">${esc(x.classB)} ${esc(x.courseB)}</span></td><td class="arch-time">${esc(x.archiveTime)}</td>
+       <td class="arch-edit"><button type="button" class="dd-card-edit-btn" style="white-space:nowrap" onclick="DaidiaoUI.openAuditEditModal('swap','${esc(x.serial)}')">✏️ 編輯</button></td>
+       <td class="arch-unarchive"><button class="gray" style="white-space:nowrap" onclick="un('swap','${esc(x.serial)}',false)">取消封存</button></td></tr>`).join('') + '</table>' : '<div class="sub">沒有資料</div>';
+    $('subs').innerHTML = r.subs.length ? `<table class="arch-tbl arch-sub-tbl"><colgroup><col class="arch-col-serial"><col class="arch-col-status"><col class="arch-col-teachers"><col class="arch-col-slot"><col class="arch-col-course"><col class="arch-col-fund"><col class="arch-col-time"><col class="arch-col-edit"><col class="arch-col-unarchive"></colgroup><tr><th>單號</th><th>狀態</th><th class="arch-teachers">原授課 → 代課</th><th class="arch-slot">日期節次</th><th class="arch-course">班級科目</th><th>經費</th><th>封存時間</th><th>修改</th><th>取消封存</th></tr>` + r.subs.map(x => {
+      const course = (esc(x.className) + ' ' + esc(x.course) + (x.attr ? ' (' + esc(x.attr) + ')' : '')).trim();
+      return `<tr data-sub-serial="${esc(x.serial)}"><td class="arch-serial">${esc(x.serial)}</td><td class="arch-status"><span class="tag ${statusCls(x.status)}">${esc((window.DaidiaoUI && DaidiaoUI.statusLabel) ? DaidiaoUI.statusLabel(x.status) : x.status)}</span></td><td class="arch-teachers" title="${esc(x.origTeacher)} → ${esc(x.subTeacher)}"><span class="arch-nowrap">${esc(x.origTeacher)} → ${esc(x.subTeacher)}</span></td><td class="arch-slot" title="${esc(x.date)} ${esc(x.period)}"><span class="arch-nowrap">${esc(x.date)} ${esc(x.period)}</span></td>
+       <td class="arch-course" title="${course}"><span class="arch-course-text">${course}</span></td><td class="arch-fund">${esc(x.fundType)}</td><td class="arch-time">${esc(x.archiveTime)}</td>
+       <td class="arch-edit"><button type="button" class="dd-card-edit-btn" style="white-space:nowrap" onclick="DaidiaoUI.openAuditEditModal('sub','${esc(x.serial)}')">✏️ 編輯</button></td>
+       <td class="arch-unarchive"><button class="gray" style="white-space:nowrap" onclick="un('sub','${esc(x.serial)}',false)">此節</button>${x.serial.includes('-') ? ` <button class="gray" style="white-space:nowrap" onclick="un('sub','${esc(x.serial)}',true)">整張單</button>` : ''}</td></tr>`;
+    }).join('') + '</table>' : '<div class="sub">沒有資料</div>';
     google.script.run.withSuccessHandler(diffs => {
       if (!diffs) return;
       document.querySelectorAll('tr[data-swap-serial]').forEach(tr => {
@@ -69,10 +93,12 @@ function search() {
         if (!d || !Object.keys(d).length) return;
         const stTd = tr.querySelector('.arch-status');
         if (stTd) stTd.insertAdjacentHTML('beforeend', `<div style="margin-top:4px"><span class="dd-edited-card-badge" style="height:22px;padding:0 8px;font-size:.78em">✎ 已修改</span></div>`);
-        const aHits = ['teacherA', 'dateA', 'periodA', 'classA', 'courseA'].filter(k => d[k]).map(k => `${d[k].label}:${d[k].oldVal}`);
-        if (aHits.length) { const td = tr.querySelector('.arch-sideA'); td.classList.add('dd-edited-td'); td.insertAdjacentHTML('beforeend', `<div class="dd-edited-subnote">✎ 原：${esc(aHits.join(' / '))}</div>`); }
-        const bHits = ['teacherB', 'dateB', 'periodB', 'classB', 'courseB'].filter(k => d[k]).map(k => `${d[k].label}:${d[k].oldVal}`);
-        if (bHits.length) { const td = tr.querySelector('.arch-sideB'); td.classList.add('dd-edited-td'); td.insertAdjacentHTML('beforeend', `<div class="dd-edited-subnote">✎ 原：${esc(bHits.join(' / '))}</div>`); }
+        const tHits = ['teacherA', 'teacherB'].filter(k => d[k]).map(k => `${d[k].label}:${d[k].oldVal}`);
+        if (tHits.length) { const td = tr.querySelector('.arch-teachers'); td.classList.add('dd-edited-td'); td.insertAdjacentHTML('beforeend', `<div class="dd-edited-subnote">✎ 原：${esc(tHits.join(' / '))}</div>`); }
+        const sHits = ['dateA', 'periodA', 'dateB', 'periodB'].filter(k => d[k]).map(k => `${d[k].label}:${d[k].oldVal}`);
+        if (sHits.length) { const td = tr.querySelector('.arch-slot'); td.classList.add('dd-edited-td'); td.insertAdjacentHTML('beforeend', `<div class="dd-edited-subnote">✎ 原：${esc(sHits.join(' / '))}</div>`); }
+        const cHits = ['classA', 'courseA', 'classB', 'courseB'].filter(k => d[k]).map(k => `${d[k].label}:${d[k].oldVal}`);
+        if (cHits.length) { const td = tr.querySelector('.arch-course'); td.classList.add('dd-edited-td'); td.insertAdjacentHTML('beforeend', `<div class="dd-edited-subnote">✎ 原：${esc(cHits.join(' / '))}</div>`); }
       });
       document.querySelectorAll('tr[data-sub-serial]').forEach(tr => {
         const id = tr.dataset.subSerial, base = id.split('-')[0];
