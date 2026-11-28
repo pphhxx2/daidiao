@@ -39,10 +39,23 @@
     if (!s) return 'glass';
     return (s === 'classic' || /經典|原版/.test(s)) ? 'classic' : 'glass';
   }
+  /** 教師個人畫面風格：'glass' / 'classic' / ''（尚未選擇，畫面仍預設磨砂玻璃）。 */
+  function normalizeTeacherTheme_(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    if (!s) return '';
+    if (s === 'classic' || /經典|原版/.test(s)) return 'classic';
+    if (s === 'glass' || /玻璃|磨砂/.test(s)) return 'glass';
+    return '';
+  }
 
   let ME = null;
   async function me_() {
     if (!ME) ME = await window.DaidiaoApi.call('whoami');
+    try {
+      if (window.DaidiaoTheme && typeof window.DaidiaoTheme.syncFromServer === 'function' && ME && ME.valid) {
+        window.DaidiaoTheme.syncFromServer(ME.theme);
+      }
+    } catch (e) {}
     return ME;
   }
   async function assertOpenForTeacher_() {
@@ -1664,7 +1677,7 @@
     const tEm = openTable_('教師email');
     const map = {};
     const ensure = (n) => {
-      if (!map[n]) map[n] = { name: n, email: '', code: '', title: '', inTimetable: false, inEmail: false, periodCount: 0, periodCounts: { total: 0, base: 0, over: 0, actual: 0, tutor: 0 } };
+      if (!map[n]) map[n] = { name: n, email: '', theme: '', code: '', title: '', inTimetable: false, inEmail: false, periodCount: 0, periodCounts: { total: 0, base: 0, over: 0, actual: 0, tutor: 0 } };
       return map[n];
     };
     if (tTt) {
@@ -1684,6 +1697,7 @@
         const name = S(r.v('tname')); if (!name) return;
         const u = ensure(name);
         u.email = S(r.v('email'));
+        u.theme = normalizeTeacherTheme_(r.v('theme'));
         u.inEmail = true;
       });
     }

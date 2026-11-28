@@ -21,6 +21,7 @@ const FIELD_ALIASES_ = {
   fundType: ['經費別'], docConfirm: ['公文確認'], docNo: ['公文文號'], docFile: ['公文附件'],
   // 教師課表 / 教師email
   code: ['代碼'], tname: ['教師', '姓名'], title: ['職稱'], email: ['email', 'Email', 'E-mail', '電子郵件'],
+  theme: ['畫面風格'],   // 教師email：個人介面風格 glass / classic（空白＝尚未選擇）
   // 修改紀錄
   // 週次設定 [需求#3]
   week: ['週次'], weekStart: ['開始日期', '日期', '週一日期'], weekType: ['類型', '班會/社團'],
