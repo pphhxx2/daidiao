@@ -51,7 +51,7 @@ const FUND_COLS_ = ["經費別", "公文確認", "公文文號", "公文附件"]
 
 const SCHEMA = {
   '教師課表': buildTimetableHeader_(),
-  '教師email': ["教師", "email"],
+  '教師email': ["教師", "email", "畫面風格"],
   '調課申請': ["流水號", "申請時間", "申請人", "調課師", "原日期", "原星期", "原節次", "原班級", "原課程",
               "被調師", "被調日期", "被調星期", "被調節次", "被調班級", "被調課程", "備註", "狀態",
               "審核通過", "審核未過", "審核未過原因"].concat(MAIL_COLS_SWAP_, ["封存"]),
@@ -97,7 +97,7 @@ const CONFIG_LAYOUT = [
   ["已調代課鎖定提示", "這節已經調課／代課過，不能再申請，請洽教學組。", ""],   // [需求#12] 已調代課（含申請中）的格子不能再申請
   ["班會社團來源", "班會", ""],              // [需求#3] 課表第一個節次（三5）寫這個字 → 後面節次（三6）自動補上同一班的班會/社團
   ["公費派代提醒", "", "假別為「公假」且公費派代時，在假別右邊勾選「公費派代」；需經「校內簽核流程」通過。"],  // [需求#4]
-  ["畫面風格", "classic", ""],              // 介面風格：classic（經典原版）| glass（簡約磨砂玻璃）
+  ["畫面風格", "glass", ""],              // 介面風格：classic（經典原版）| glass（簡約磨砂玻璃）
   ["系統管理員名單", "", ""],               // 清單；空白時沒有系統管理員（不會把全部管理員當超管）
   ["科目代碼對照", "", ""],                 // JSON；空白時前端使用內建預設分類
   ["開放開始時間", "", ""],                 // 教師可使用系統的開始（台北時間；空白＝不限）
@@ -107,6 +107,34 @@ const CONFIG_LAYOUT = [
 ];
 
 /** 建立缺少的工作表與標題（不會覆蓋既有資料）；系統設定缺少的項目會補在最後。 */
+/** 既有工作表若缺少 SCHEMA 裡的標題，就依名稱補在最後一欄（不改既有欄位順序與資料）。 */
+function ensureSchemaColumns_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const added = [];
+  Object.keys(SCHEMA).forEach(name => {
+    const sh = ss.getSheetByName(name);
+    const want = SCHEMA[name] || [];
+    if (!sh || !want.length) return;
+    if (sh.getLastRow() === 0) {
+      sh.getRange(1, 1, 1, want.length).setValues([want]);
+      want.forEach((h, i) => added.push({ sheet: name, col: i + 1, from: '', to: h, added: true }));
+      return;
+    }
+    const lastCol = Math.max(sh.getLastColumn(), 1);
+    const raw = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim());
+    const have = {};
+    raw.forEach(h => { if (h) have[h] = true; });
+    want.forEach(h => {
+      if (!h || have[h]) return;
+      const next = sh.getLastColumn() + 1;
+      sh.getRange(1, next).setValue(h);
+      have[h] = true;
+      added.push({ sheet: name, col: next, from: '', to: h, added: true });
+    });
+  });
+  return added;
+}
+
 function setupDatabase() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   Object.keys(SCHEMA).forEach(name => {
@@ -114,6 +142,7 @@ function setupDatabase() {
     if (!sh) sh = ss.insertSheet(name);
     if (sh.getLastRow() === 0) sh.getRange(1, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name]]);
   });
+  ensureSchemaColumns_();
   let cfg = ss.getSheetByName(CONFIG_SHEET_NAME);
   if (!cfg) { cfg = ss.insertSheet(CONFIG_SHEET_NAME); cfg.getRange(1, 1, 1, 3).setValues([CONFIG_LAYOUT[0]]); }
   CONFIG_LAYOUT.slice(1).forEach(row => {
@@ -142,6 +171,31 @@ function migrateHeaders(dryRun) {
     });
     if (!dryRun) sh.getRange(1, 1, 1, norm.length).setValues([norm]);
   });
+  if (dryRun) {
+    // 預覽會補上的缺少欄（不寫入）
+    Object.keys(SCHEMA).forEach(name => {
+      const sh = ss.getSheetByName(name);
+      const want = SCHEMA[name] || [];
+      if (!sh || !want.length) return;
+      if (sh.getLastRow() === 0) {
+        want.forEach((h, i) => changes.push({ sheet: name, col: i + 1, from: '', to: h, added: true }));
+        return;
+      }
+      const lastCol = Math.max(sh.getLastColumn(), 1);
+      const raw = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim());
+      const have = {};
+      raw.forEach(h => { if (h) have[h] = true; });
+      let next = lastCol + 1;
+      want.forEach(h => {
+        if (!h || have[h]) return;
+        changes.push({ sheet: name, col: next, from: '', to: h, added: true });
+        have[h] = true;
+        next++;
+      });
+    });
+  } else {
+    ensureSchemaColumns_().forEach(c => changes.push(c));
+  }
   return changes;
 }
 
@@ -193,6 +247,7 @@ const FIELD_ALIASES_ = {
   fundType: ['經費別'], docConfirm: ['公文確認'], docNo: ['公文文號'], docFile: ['公文附件'],
   // 教師課表 / 教師email
   code: ['代碼'], tname: ['教師', '姓名'], title: ['職稱'], email: ['email', 'Email', 'E-mail', '電子郵件'],
+  theme: ['畫面風格'],   // 教師email：個人介面風格 glass / classic（空白＝尚未選擇）
   // 修改紀錄
   // 週次設定 [需求#3]
   week: ['週次'], weekStart: ['開始日期', '日期', '週一日期'], weekType: ['類型', '班會/社團'],
@@ -700,6 +755,43 @@ function getTeacherNameByEmail(email) {
   return String(email).split('@')[0];
 }
 
+/** 教師個人畫面風格：'glass' / 'classic' / ''（尚未選擇）。空白不會寫成預設值。 */
+function normalizeTeacherTheme_(v) {
+  const s = String(v == null ? '' : v).trim().toLowerCase();
+  if (!s) return '';
+  if (s === 'classic' || /經典|原版/.test(s)) return 'classic';
+  if (s === 'glass' || /玻璃|磨砂/.test(s)) return 'glass';
+  return '';
+}
+function teacherThemeByEmail_(email) {
+  const t = openTable_(EMAIL_SHEET_NAME);
+  if (!t || !t.has('email') || t.col('theme') < 0) return '';
+  const e = String(email || '').trim().toLowerCase();
+  if (!e) return '';
+  const r = t.rows().find(row => String(row.v('email') || '').trim().toLowerCase() === e);
+  return r ? normalizeTeacherTheme_(r.d ? r.d('theme') : r.v('theme')) : '';
+}
+
+/** 教師只能改自己那一列的畫面風格（不能改別人、不能改其他欄、不能批次）。 */
+function isSelfThemeWrite_(op, ctx) {
+  if (!ctx || !ctx.valid || !ctx.email) return false;
+  if (!op || op.op !== 'update' || op.table !== EMAIL_SHEET_NAME || op.many) return false;
+  const key = op.key || {};
+  const keyNames = Object.keys(key);
+  if (keyNames.length !== 1) return false;
+  const keyEmail = String(key.email != null ? key.email : (keyNames[0].toLowerCase() === 'email' ? key[keyNames[0]] : '')).trim().toLowerCase();
+  if (!keyEmail || keyEmail !== String(ctx.email).trim().toLowerCase()) return false;
+  const set = op.set || {};
+  const setKeys = Object.keys(set);
+  if (!setKeys.length) return false;
+  if (!setKeys.every(k => k === 'theme' || k === '畫面風格')) return false;
+  const raw = set.theme !== undefined ? set.theme : set['畫面風格'];
+  const n = normalizeTeacherTheme_(raw);
+  if (n !== 'glass' && n !== 'classic') return false;
+  if (set.theme !== undefined) set.theme = n; else set['畫面風格'] = n;
+  return true;
+}
+
 function buildCtx_(email) {
   const login = checkLogin_(email);
   const name = login.valid ? getTeacherNameByEmail(email) : '';
@@ -708,7 +800,7 @@ function buildCtx_(email) {
 const roleOk_ = (need, ctx) => need === 'user' ? ctx.valid : (need === 'admin' ? ctx.isAdmin : false);
 
 const API_ACTIONS_ = {
-  whoami: { role: 'public', fn: (data, ctx) => ({ valid: ctx.valid, message: ctx.message, email: ctx.email, name: ctx.name, isAdmin: ctx.isAdmin }) },
+  whoami: { role: 'public', fn: (data, ctx) => ({ valid: ctx.valid, message: ctx.message, email: ctx.email, name: ctx.name, isAdmin: ctx.isAdmin, theme: ctx.valid ? teacherThemeByEmail_(ctx.email) : '' }) },
   read:   { role: 'user',  fn: apiRead_ },
   write:  { role: 'user',  fn: apiWrite_, write: true },
   mail:   { role: 'admin', fn: (data, ctx) => sendMails_(data.messages || [], ctx), write: true },
@@ -792,6 +884,7 @@ function authorizeOp_(op, ctx) {
   if (op.op === 'cancel') { if (!ARCHIVE_PAIRS_[op.table]) throw apiError_('FORBIDDEN', '不支援的取消'); assertOpenWindowWrite_(ctx); return; }
   if (op.op === 'config') { if (!ctx.isAdmin) throw apiError_('FORBIDDEN', '只有管理員可以修改系統設定'); return; }
   if (op.op === 'mergeSub' && !ctx.isAdmin) throw apiError_('FORBIDDEN', '只有管理員可以合併代課單');
+  if (isSelfThemeWrite_(op, ctx)) return;   // 教師可寫自己列的畫面風格（系統關閉時也可）
   if (op.op === 'append' && !ctx.isAdmin) {
     if (!TEACHER_APPEND_[tbl]) throw apiError_('FORBIDDEN', `沒有寫入「${tbl}」的權限`);
     assertOpenWindowWrite_(ctx);
@@ -1424,6 +1517,7 @@ function syncFromLegacy_(opts, ctx) {
     const k = legacyText_(r.raw[ec]).toLowerCase();
     if (k && keepSet[k] && !legacyMails[k]) { matrices[EMAIL_SHEET_NAME].push(r.raw.slice(0, Math.max(emailT.headers.length, 1))); legacyMails[k] = true; kept.push(legacyText_(r.raw[nc]) + ' <' + k + '>'); }
   });
+  const themePreserved = legacyPreserveTheme_(emailT, matrices[EMAIL_SHEET_NAME]);
 
   // 5) 寫入新表
   const tables = LEGACY_SYNC_TABLES_.map(n => {
@@ -1448,9 +1542,31 @@ function syncFromLegacy_(opts, ctx) {
   return {
     legacyId, legacyName: (typeof src.getName === 'function' ? src.getName() : ''), startedAt: Utilities.formatDate(t0, 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss'),
     finishedAt: Utilities.formatDate(t1, 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss'), durationMs: t1.getTime() - t0.getTime(),
-    tables, config, kept, fixes: { rowsFixed, cancelled: fixes.cancelled, serialRenamed: fixes.serialRenamed, errorCells: fixes.errorCells },
+    tables, config, kept, themePreserved, fixes: { rowsFixed, cancelled: fixes.cancelled, serialRenamed: fixes.serialRenamed, errorCells: fixes.errorCells },
     warnings, summary
   };
+}
+
+
+/** 畫面風格是新表「教師email」才有的欄：舊表沒有此欄，同步時依 email 把新表原值抄回對應列（含保留帳號）。 */
+function legacyPreserveTheme_(emailT, matrix) {
+  const tc = emailT.col('theme'), ec = emailT.col('email');
+  if (tc < 0 || ec < 0) return 0;
+  const prev = {};
+  emailT.rows().forEach(r => {
+    const e = legacyText_(r.raw[ec]).toLowerCase();
+    const v = r.raw[tc];
+    if (e && !legacyBlank_(v)) prev[e] = v;
+  });
+  let n = 0;
+  matrix.forEach(row => {
+    while (row.length <= tc) row.push('');
+    const e = legacyText_(row[ec]).toLowerCase();
+    if (!e || !(e in prev)) return;
+    row[tc] = prev[e];
+    n++;
+  });
+  return n;
 }
 
 /** GAS 編輯器手動執行（第一次建置、新表還沒有管理員時用）；有 LockService，沒有任何觸發器 */

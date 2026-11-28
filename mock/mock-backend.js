@@ -54,9 +54,36 @@
     if (changed) Shim.saveBook();
     return changed;
   }
+  /** 後加的欄位（如教師email「畫面風格」）：缺少就補在最後，不改 SCHEMA_VERSION、不清空既有資料。 */
+  function ensureAdditiveColumns() {
+    const schema = window.DaidiaoGas && window.DaidiaoGas.SCHEMA;
+    if (!schema || !Shim.book) return false;
+    let changed = false;
+    Object.keys(schema).forEach(name => {
+      const sh = Shim.book.getSheetByName(name);
+      const want = schema[name] || [];
+      if (!sh || !want.length) return;
+      if (sh.getLastRow() === 0) {
+        sh.getRange(1, 1, 1, want.length).setValues([want.slice()]);
+        changed = true;
+        return;
+      }
+      const raw = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(h => String(h).trim());
+      const have = {};
+      raw.forEach(h => { if (h) have[h] = true; });
+      want.forEach(h => {
+        if (!h || have[h]) return;
+        sh.getRange(1, sh.getLastColumn() + 1).setValue(h);
+        have[h] = true;
+        changed = true;
+      });
+    });
+    if (changed) Shim.saveBook();
+    return changed;
+  }
   function ensureBook(seed) {
     if (!seed && Shim.loadBook()) {
-      if (bookLooksValid(Shim.book)) { ensureAdditiveSheets(); ensureAdditiveConfig(); return; }
+      if (bookLooksValid(Shim.book)) { ensureAdditiveSheets(); ensureAdditiveConfig(); ensureAdditiveColumns(); return; }
       // 同一個 key 但結構不對（資料被改壞、或舊版留下的）→ 重建
       Shim.setPendingNotice('單機版資料結構不符（可能是舊版留下的），已重設為新版範例資料。');
     } else if (!seed) {
@@ -71,6 +98,7 @@
     p.SCHEMA_VERSION = String(Shim.SCHEMA_VERSION);
     Shim.saveProps(p);
     ensureAdditiveConfig();
+    ensureAdditiveColumns();
   }
 
   // ====================================================================
