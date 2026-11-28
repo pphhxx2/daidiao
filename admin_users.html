@@ -26,23 +26,26 @@
     <style>
       .wrap { max-width: 1180px !important; }
       .u-list-tbl th, .u-list-tbl td { white-space: nowrap; vertical-align: middle; }
-      /* 人員表：畫面風格欄貼齊徽章、不吃剩餘寬度；操作欄固定在右側，1024 寬也不被裁切 */
-      .u-people-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; position: relative; }
-      .u-people-tbl { width: max-content; min-width: 100%; border-collapse: collapse; table-layout: auto; }
-      .u-people-tbl th.u-theme-col, .u-people-tbl td.u-theme-col { width: 1%; white-space: nowrap; box-sizing: border-box; }
-      .u-people-tbl th.u-ops-col, .u-people-tbl td.u-ops-col {
-        position: sticky; right: 0; z-index: 3; width: 1%; white-space: nowrap; box-sizing: border-box;
-        background: #fff; box-shadow: -6px 0 8px -6px rgba(15, 23, 42, 0.22);
-      }
-      .u-people-tbl thead th.u-ops-col { z-index: 5; background: #f7f9fb; }
-      .u-people-tbl .u-actions { display: inline-flex; flex-wrap: nowrap; gap: 6px; align-items: center; white-space: nowrap; }
-      html[data-dd-theme="glass"] .u-people-tbl th.u-ops-col,
-      html[data-dd-theme="glass"] .u-people-tbl td.u-ops-col {
-        background: rgba(255, 255, 255, 0.94);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-      }
-      html[data-dd-theme="glass"] .u-people-tbl thead th.u-ops-col { background: rgba(247, 249, 251, 0.94); }
+      /* 人員表：欄寬固定、塞進容器，不橫向捲動、不重疊。不使用 sticky。 */
+      .u-people-scroll { overflow-x: hidden; width: 100%; max-width: 100%; }
+      .u-people-tbl { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; }
+      .u-people-tbl th, .u-people-tbl td { box-sizing: border-box; padding: 6px 5px; overflow: hidden; vertical-align: middle; }
+      .u-people-tbl col.u-col-chk { width: 32px; }
+      .u-people-tbl col.u-col-code { width: 9%; }
+      .u-people-tbl col.u-col-name { width: 13%; }
+      .u-people-tbl col.u-col-title { width: 8%; }
+      .u-people-tbl col.u-col-num { width: 36px; }
+      .u-people-tbl col.u-col-email { width: 17%; }
+      .u-people-tbl col.u-col-theme { width: 8%; }
+      .u-people-tbl col.u-col-role { width: 13%; }
+      .u-people-tbl col.u-col-ops { width: 124px; }
+      .u-people-tbl .u-email { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 1.3; }
+      .u-people-tbl .u-theme-col { text-align: center; }
+      .u-people-tbl .u-theme-col .u-badge { padding: 1px 6px; font-size: 11px; gap: 0; }
+      .u-people-tbl .u-actions { display: inline-flex; flex-wrap: nowrap; gap: 4px; align-items: center; white-space: nowrap; }
+      .u-people-tbl .u-actions button { padding: 3px 7px; font-size: 11px; line-height: 1.2; white-space: nowrap; }
+      .u-people-tbl .u-role-sel { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; padding: 2px 4px; font-size: 12px; }
+      .u-people-tbl td.u-code-col, .u-people-tbl td.u-name-col, .u-people-tbl td.u-title-col { overflow: hidden; text-overflow: ellipsis; }
       .u-role-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
       .u-tab { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border, #d0d7de); background: #fff; color: #374151; font-size: 13px; font-weight: 600; cursor: pointer; }
       .u-tab.active { background: #1e40af; color: #fff; border-color: #1e40af; }
@@ -260,19 +263,33 @@
   </div>
   <div class="u-people-scroll">
     <table class="u-list-tbl u-people-tbl">
+      <colgroup>
+        <col class="u-col-chk">
+        <col class="u-col-code">
+        <col class="u-col-name">
+        <col class="u-col-title">
+        <col class="u-col-num">
+        <col class="u-col-num">
+        <col class="u-col-num">
+        <col class="u-col-num">
+        <col class="u-col-email">
+        <col class="u-col-theme">
+        <col class="u-col-role">
+        <col class="u-col-ops">
+      </colgroup>
       <thead>
         <tr>
-          <th class="u-chk-col" style="width:40px;text-align:center"><input type="checkbox" id="u-chk-all" onchange="toggleAllFilteredUsers(this.checked)" title="全選／取消全選目前顯示的人員"></th>
+          <th class="u-chk-col" style="text-align:center"><input type="checkbox" id="u-chk-all" onchange="toggleAllFilteredUsers(this.checked)" title="全選／取消全選目前顯示的人員"></th>
           <th>代碼</th>
           <th>姓名</th>
           <th>職稱</th>
-          <th style="text-align:center;width:44px" title="基本鐘點堂數">基</th>
-          <th style="text-align:center;width:44px" title="超鐘點／兼課堂數">超</th>
-          <th style="text-align:center;width:44px" title="實支堂數">實</th>
-          <th style="text-align:center;width:44px" title="輔導課堂數">輔</th>
-          <th>Email（登入帳號）</th>
+          <th style="text-align:center" title="基本鐘點堂數">基</th>
+          <th style="text-align:center" title="超鐘點／兼課堂數">超</th>
+          <th style="text-align:center" title="實支堂數">實</th>
+          <th style="text-align:center" title="輔導課堂數">輔</th>
+          <th>Email</th>
           <th class="u-theme-col">畫面風格</th>
-          <th>系統身分</th>
+          <th class="u-role-col">系統身分</th>
           <th class="u-ops-col">操作</th>
         </tr>
       </thead>
@@ -899,9 +916,9 @@ function roleBadge(role) {
 }
 function themeBadge(theme) {
   const t = String(theme || '').trim().toLowerCase();
-  if (t === 'classic') return '<span class="u-badge theme-classic">經典</span>';
-  if (t === 'glass') return '<span class="u-badge theme-glass">磨砂玻璃</span>';
-  return '<span class="u-badge theme-unset" title="尚未自行選擇，實際畫面為磨砂玻璃">未選擇（預設磨砂玻璃）</span>';
+  if (t === 'classic') return '<span class="u-badge theme-classic" title="經典原版">經典</span>';
+  if (t === 'glass') return '<span class="u-badge theme-glass" title="簡約磨砂玻璃">玻璃</span>';
+  return '<span class="u-badge theme-unset" title="尚未自行選擇，實際畫面為磨砂玻璃（預設）">未選擇</span>';
 }
 function renderThemeSummary() {
   const el = $('u-theme-summary');
@@ -1149,13 +1166,13 @@ function renderTable() {
       : `<td style="text-align:center;${n === 0 ? 'color:#94a3b8' : 'font-weight:600'}">${n}</td>`;
     const mainRow = `<tr>
       ${chkCell}
-      <td>${esc(u.code || '—')}${subj ? `<span class="u-subj">(${esc(subj)})</span>` : ''}</td>
-      <td><b>${esc(u.name)}</b>${u.isContact ? ' <span title="調代課務承辦人" style="cursor:help">⭐</span>' : ''}${isMe ? '<span class="u-badge me">我</span>' : ''}${isNotImported(u) ? '<span class="u-badge not-imp" title="本次匯入的課表檔案中沒有這位老師">⚠️ 未在匯入名單</span>' : ''}</td>
-      <td>${esc(u.title || '—')}${!u.inTimetable ? '<span class="u-subj">(無課表)</span>' : ''}</td>
+      <td class="u-code-col" title="${esc((u.code || '') + (subj ? '（' + subj + '）' : ''))}">${esc(u.code || '—')}${subj ? `<span class="u-subj">(${esc(subj)})</span>` : ''}</td>
+      <td class="u-name-col" title="${esc(u.name)}"><b>${esc(u.name)}</b>${u.isContact ? ' <span title="調代課務承辦人" style="cursor:help">⭐</span>' : ''}${isMe ? '<span class="u-badge me">我</span>' : ''}${isNotImported(u) ? '<span class="u-badge not-imp" title="本次匯入的課表檔案中沒有這位老師">未匯入</span>' : ''}</td>
+      <td class="u-title-col" title="${esc(u.title || '')}">${esc(u.title || '—')}${!u.inTimetable ? '<span class="u-subj">(無課表)</span>' : ''}</td>
       ${numCell(pc.base)}${numCell(pc.over)}${numCell(pc.actual)}${numCell(pc.tutor)}
-      <td>${esc(u.email || '—')}</td>
+      <td class="u-email-col" title="${esc(u.email || '')}"><span class="u-email">${esc(u.email || '—')}</span></td>
       <td class="u-theme-col">${themeBadge(u.theme)}</td>
-      <td>${roleCell}</td>
+      <td class="u-role-col">${roleCell}</td>
       <td class="u-ops-col"><div class="u-actions">
         ${canEditRow ? `<button class="gray" data-act="edit" data-name="${esc(u.name)}">${isEditing ? '▲ 收合' : '✏️ 編輯'}</button>` : `<span style="font-size:12px;color:#94a3b8">${u.role === 'super_admin' ? '🔒 最高權限' : '🔒 同級鎖定'}</span>`}
         ${delBtn}
