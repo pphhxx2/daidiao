@@ -26,6 +26,23 @@
     <style>
       .wrap { max-width: 1180px !important; }
       .u-list-tbl th, .u-list-tbl td { white-space: nowrap; vertical-align: middle; }
+      /* 人員表：畫面風格欄貼齊徽章、不吃剩餘寬度；操作欄固定在右側，1024 寬也不被裁切 */
+      .u-people-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; position: relative; }
+      .u-people-tbl { width: max-content; min-width: 100%; border-collapse: collapse; table-layout: auto; }
+      .u-people-tbl th.u-theme-col, .u-people-tbl td.u-theme-col { width: 1%; white-space: nowrap; box-sizing: border-box; }
+      .u-people-tbl th.u-ops-col, .u-people-tbl td.u-ops-col {
+        position: sticky; right: 0; z-index: 3; width: 1%; white-space: nowrap; box-sizing: border-box;
+        background: #fff; box-shadow: -6px 0 8px -6px rgba(15, 23, 42, 0.22);
+      }
+      .u-people-tbl thead th.u-ops-col { z-index: 5; background: #f7f9fb; }
+      .u-people-tbl .u-actions { display: inline-flex; flex-wrap: nowrap; gap: 6px; align-items: center; white-space: nowrap; }
+      html[data-dd-theme="glass"] .u-people-tbl th.u-ops-col,
+      html[data-dd-theme="glass"] .u-people-tbl td.u-ops-col {
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+      html[data-dd-theme="glass"] .u-people-tbl thead th.u-ops-col { background: rgba(247, 249, 251, 0.94); }
       .u-role-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
       .u-tab { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border, #d0d7de); background: #fff; color: #374151; font-size: 13px; font-weight: 600; cursor: pointer; }
       .u-tab.active { background: #1e40af; color: #fff; border-color: #1e40af; }
@@ -241,8 +258,8 @@
       <button class="gray" id="u-batch-clr-btn" type="button" onclick="clearSelectedUsers()" style="display:none">取消全選</button>
     </span>
   </div>
-  <div style="overflow-x:auto">
-    <table class="u-list-tbl">
+  <div class="u-people-scroll">
+    <table class="u-list-tbl u-people-tbl">
       <thead>
         <tr>
           <th class="u-chk-col" style="width:40px;text-align:center"><input type="checkbox" id="u-chk-all" onchange="toggleAllFilteredUsers(this.checked)" title="全選／取消全選目前顯示的人員"></th>
@@ -254,9 +271,9 @@
           <th style="text-align:center;width:44px" title="實支堂數">實</th>
           <th style="text-align:center;width:44px" title="輔導課堂數">輔</th>
           <th>Email（登入帳號）</th>
-          <th>畫面風格</th>
+          <th class="u-theme-col">畫面風格</th>
           <th>系統身分</th>
-          <th>操作</th>
+          <th class="u-ops-col">操作</th>
         </tr>
       </thead>
       <tbody id="u-tbody"></tbody>
@@ -1137,9 +1154,9 @@ function renderTable() {
       <td>${esc(u.title || '—')}${!u.inTimetable ? '<span class="u-subj">(無課表)</span>' : ''}</td>
       ${numCell(pc.base)}${numCell(pc.over)}${numCell(pc.actual)}${numCell(pc.tutor)}
       <td>${esc(u.email || '—')}</td>
-      <td>${themeBadge(u.theme)}</td>
+      <td class="u-theme-col">${themeBadge(u.theme)}</td>
       <td>${roleCell}</td>
-      <td><div class="u-actions">
+      <td class="u-ops-col"><div class="u-actions">
         ${canEditRow ? `<button class="gray" data-act="edit" data-name="${esc(u.name)}">${isEditing ? '▲ 收合' : '✏️ 編輯'}</button>` : `<span style="font-size:12px;color:#94a3b8">${u.role === 'super_admin' ? '🔒 最高權限' : '🔒 同級鎖定'}</span>`}
         ${delBtn}
       </div></td>
