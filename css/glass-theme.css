@@ -1,0 +1,2105 @@
+/* ==========================================================================
+   簡約磨砂玻璃風格 (Minimalist Frosted Glass Theme)
+   僅在 html[data-dd-theme="glass"] 且螢幕顯示時生效；不影響列印通知單與圖檔輸出。
+   ========================================================================== */
+
+@media screen {
+  html[data-dd-theme="glass"] {
+    --dd-glass-bg: rgba(255, 255, 255, 0.62);
+    --dd-glass-bg-strong: rgba(255, 255, 255, 0.78);
+    --dd-glass-bg-soft: rgba(255, 255, 255, 0.44);
+    --dd-glass-border: rgba(255, 255, 255, 0.78);
+    --dd-glass-line: rgba(148, 163, 184, 0.24);
+    --dd-glass-shadow: 0 12px 36px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --dd-glass-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --dd-ink: #1e293b;
+    --dd-ink-sub: #64748b;
+    --dd-accent-blue: #2563eb;
+    --dd-accent-amber: #d97706;
+    --dd-accent-green: #059669;
+    --dd-accent-purple: #6d28d9;
+    --dd-accent-red: #dc2626;
+  }
+
+  /* ---- 柔和霧面漸層背景 ---- */
+  html[data-dd-theme="glass"] body {
+    color: var(--dd-ink);
+    background-color: #e6eef9;
+    background-image:
+      radial-gradient(circle at 12% 14%, rgba(96, 165, 250, 0.30) 0%, transparent 46%),
+      radial-gradient(circle at 88% 16%, rgba(167, 139, 250, 0.24) 0%, transparent 45%),
+      radial-gradient(circle at 50% 88%, rgba(147, 197, 253, 0.26) 0%, transparent 50%),
+      linear-gradient(140deg, #eff5fc 0%, #e3ecf9 50%, #edf2fb 100%);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html[data-dd-theme="glass"] h1,
+  html[data-dd-theme="glass"] h2,
+  html[data-dd-theme="glass"] h3 {
+    color: var(--dd-ink);
+    letter-spacing: -0.01em;
+  }
+
+  /* ---- 主容器 / 面板 / 卡片：磨砂玻璃質感 + 柔和前景色 ---- */
+  html[data-dd-theme="glass"] .container,
+  html[data-dd-theme="glass"] .panel,
+  html[data-dd-theme="glass"] .card,
+  html[data-dd-theme="glass"] .schedule-container,
+  html[data-dd-theme="glass"] .modal-box,
+  html[data-dd-theme="glass"] .dd-confirm,
+  html[data-dd-theme="glass"] #sa-bar .sa-panel {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.74), rgba(239, 246, 255, 0.56));
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    border: 1px solid var(--dd-glass-border);
+    box-shadow: var(--dd-glass-shadow);
+    border-radius: 18px;
+  }
+
+  html[data-dd-theme="glass"] #dd-user-switch {
+    background: linear-gradient(135deg, rgba(255, 251, 235, 0.84), rgba(254, 243, 199, 0.68));
+    backdrop-filter: blur(16px) saturate(165%);
+    -webkit-backdrop-filter: blur(16px) saturate(165%);
+    border: 1.5px solid rgba(245, 158, 11, 0.45);
+    box-shadow: 0 8px 24px rgba(217, 119, 6, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    border-radius: 14px;
+  }
+
+  html[data-dd-theme="glass"] .card {
+    border-radius: 16px;
+  }
+
+  /* 審核卡片左側狀態細線維持清晰 */
+  html[data-dd-theme="glass"] .card.status-pending { border-left: 5px solid rgba(245, 158, 11, 0.85); }
+  html[data-dd-theme="glass"] .card.status-pass    { border-left: 5px solid rgba(16, 185, 129, 0.85); }
+  html[data-dd-theme="glass"] .card.status-reject  { border-left: 5px solid rgba(239, 68, 68, 0.85); }
+
+  html[data-dd-theme="glass"] .header,
+  html[data-dd-theme="glass"] .header-section {
+    border-bottom-color: var(--dd-glass-line);
+  }
+
+  html[data-dd-theme="glass"] .header {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.78), rgba(245, 243, 255, 0.66));
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid rgba(147, 197, 253, 0.36);
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    border-radius: 16px;
+    padding: 14px 20px;
+  }
+
+  html[data-dd-theme="glass"] .header-section {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.68), rgba(236, 253, 245, 0.56));
+    border: 1px solid rgba(147, 197, 253, 0.30);
+    border-radius: 14px;
+    padding: 14px 18px;
+  }
+
+  /* ---- 各頁功能列 / 搜尋列 / 控制列 / 摘要框 ---- */
+  html[data-dd-theme="glass"] .search-bar,
+  html[data-dd-theme="glass"] .leave-row,
+  html[data-dd-theme="glass"] .control-panel,
+  html[data-dd-theme="glass"] .action-buttons-row,
+  html[data-dd-theme="glass"] .swap-container,
+  html[data-dd-theme="glass"] .dd-confirm-body,
+  html[data-dd-theme="glass"] .status-box {
+    background: linear-gradient(135deg, rgba(219, 234, 254, 0.44), rgba(237, 233, 254, 0.38));
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(147, 197, 253, 0.38);
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 4px 14px rgba(37, 99, 235, 0.05);
+  }
+
+  html[data-dd-theme="glass"] .dd-oneline {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.66), rgba(245, 243, 255, 0.54));
+    backdrop-filter: blur(12px) saturate(155%);
+    -webkit-backdrop-filter: blur(12px) saturate(155%);
+    border: 1px solid rgba(147, 197, 253, 0.36);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  }
+
+  html[data-dd-theme="glass"] .wk-gen {
+    background: linear-gradient(135deg, rgba(236, 253, 245, 0.74), rgba(209, 250, 229, 0.48));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px dashed rgba(16, 185, 129, 0.48);
+    border-radius: 14px;
+  }
+
+  html[data-dd-theme="glass"] .meta-info,
+  html[data-dd-theme="glass"] #dd-merge-bar {
+    background: linear-gradient(135deg, rgba(255, 251, 235, 0.78), rgba(254, 243, 199, 0.58));
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(245, 158, 11, 0.38);
+    border-radius: 14px;
+    color: #78350f;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 14px rgba(217, 119, 6, 0.08);
+  }
+
+  html[data-dd-theme="glass"] .control-panel:not(:has(.date-group)) {
+    /* 審核卡片內的控制區是上緣分隔，不需外框 */
+    background: transparent;
+    backdrop-filter: none;
+    border: none;
+    border-top: 1px solid var(--dd-glass-line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  html[data-dd-theme="glass"] .search-box {
+    border-bottom-color: var(--dd-glass-line);
+  }
+
+  html[data-dd-theme="glass"] .card-header {
+    border-bottom-color: var(--dd-glass-line);
+    color: var(--dd-ink-sub);
+  }
+
+  html[data-dd-theme="glass"] .sub,
+  html[data-dd-theme="glass"] .welcome-text,
+  html[data-dd-theme="glass"] .user-info,
+  html[data-dd-theme="glass"] .footer-info {
+    color: var(--dd-ink-sub);
+  }
+
+  html[data-dd-theme="glass"] .user-info .user-role {
+    color: var(--dd-ink-sub);
+    opacity: 0.92;
+  }
+
+  html[data-dd-theme="glass"] .footer-info {
+    border-top-color: var(--dd-glass-line);
+  }
+
+  /* ---- 首頁主選單：簡約半透明色塊玻璃磚 ---- */
+  html[data-dd-theme="glass"] .menu-btn {
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border-radius: 16px;
+    box-shadow: var(--dd-glass-shadow-sm);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease, border-color 0.22s ease;
+  }
+
+  html[data-dd-theme="glass"] .menu-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  /* 首頁四張主選單：懸停時為同色柔和背光光暈（無擴散光圈、無動畫） */
+  html[data-dd-theme="glass"] .menu-grid {
+    overflow: visible;
+  }
+  html[data-dd-theme="glass"] .menu-grid .btn-swap { --dd-glow-soft: rgba(59, 130, 246, 0.42); }
+  html[data-dd-theme="glass"] .menu-grid .btn-sub  { --dd-glow-soft: rgba(245, 158, 11, 0.44); }
+  html[data-dd-theme="glass"] .menu-grid .btn-query{ --dd-glow-soft: rgba(16, 185, 129, 0.42); }
+  html[data-dd-theme="glass"] .menu-grid .btn-admin{ --dd-glow-soft: rgba(124, 58, 237, 0.44); }
+  html[data-dd-theme="glass"] .menu-grid .menu-btn:hover,
+  html[data-dd-theme="glass"] #btn-query-main.menu-btn.btn-query:hover {
+    box-shadow:
+      0 0 28px 10px var(--dd-glow-soft),
+      0 14px 28px rgba(15, 23, 42, 0.10),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-dd-theme="glass"] .menu-grid .menu-btn:hover,
+    html[data-dd-theme="glass"] #btn-query-main.menu-btn.btn-query:hover {
+      box-shadow:
+        0 0 28px 10px var(--dd-glow-soft),
+        0 14px 28px rgba(15, 23, 42, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+  }
+
+  html[data-dd-theme="glass"] .btn-swap {
+    background: linear-gradient(155deg, rgba(59, 130, 246, 0.16), rgba(255, 255, 255, 0.65));
+    border: 1px solid rgba(59, 130, 246, 0.28);
+    color: #1d4ed8;
+  }
+
+  html[data-dd-theme="glass"] .btn-sub {
+    background: linear-gradient(155deg, rgba(245, 158, 11, 0.16), rgba(255, 255, 255, 0.65));
+    border: 1px solid rgba(245, 158, 11, 0.30);
+    color: #b45309;
+  }
+
+  html[data-dd-theme="glass"] .btn-query {
+    background: linear-gradient(155deg, rgba(16, 185, 129, 0.16), rgba(255, 255, 255, 0.65));
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    color: #047857;
+  }
+
+  html[data-dd-theme="glass"] .btn-admin {
+    background: linear-gradient(155deg, rgba(124, 58, 237, 0.15), rgba(255, 255, 255, 0.65));
+    border: 1px solid rgba(124, 58, 237, 0.26);
+    color: #6d28d9;
+  }
+
+  html[data-dd-theme="glass"] .btn-disabled {
+    background: rgba(226, 232, 240, 0.5) !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    color: #94a3b8 !important;
+    box-shadow: none !important;
+  }
+
+  html[data-dd-theme="glass"] .submenu-container {
+    background: linear-gradient(155deg, rgba(196, 181, 253, 0.22), rgba(191, 219, 254, 0.24));
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid rgba(167, 139, 250, 0.34);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 10px 28px rgba(109, 40, 217, 0.08);
+    border-radius: 18px;
+  }
+
+  html[data-dd-theme="glass"] #admin-submenu > div:first-child,
+  html[data-dd-theme="glass"] .submenu-title {
+    color: #5b21b6 !important;
+  }
+
+  html[data-dd-theme="glass"] .submenu-item {
+    box-sizing: border-box;
+    width: auto;
+    border-radius: 14px;
+    backdrop-filter: blur(12px) saturate(160%);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  }
+
+  html[data-dd-theme="glass"] .submenu-item.subg-audit {
+    background: linear-gradient(160deg, rgba(245, 243, 255, 0.88), rgba(237, 233, 254, 0.70));
+    border-color: rgba(167, 139, 250, 0.42);
+    color: #5b21b6;
+  }
+  html[data-dd-theme="glass"] .submenu-item.subg-query {
+    background: linear-gradient(160deg, rgba(236, 253, 245, 0.88), rgba(209, 250, 229, 0.66));
+    border-color: rgba(52, 211, 153, 0.40);
+    color: #065f46;
+  }
+  html[data-dd-theme="glass"] .submenu-item.subg-manage {
+    background: linear-gradient(160deg, rgba(241, 245, 249, 0.90), rgba(226, 232, 240, 0.70));
+    border-color: rgba(148, 163, 184, 0.42);
+    color: #334155;
+  }
+
+  html[data-dd-theme="glass"] #dd-theme-toggle.submenu-item {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.84), rgba(245, 243, 255, 0.72), rgba(253, 242, 248, 0.72));
+    border-color: rgba(139, 92, 246, 0.38);
+    color: #5b21b6;
+  }
+
+  html[data-dd-theme="glass"] .submenu-container,
+  html[data-dd-theme="glass"] .submenu-grid {
+    overflow: visible;
+  }
+  html[data-dd-theme="glass"] .submenu-item.subg-audit { --dd-glow-soft: rgba(124, 58, 237, 0.40); }
+  html[data-dd-theme="glass"] .submenu-item.subg-query { --dd-glow-soft: rgba(16, 185, 129, 0.40); }
+  html[data-dd-theme="glass"] .submenu-item.subg-manage { --dd-glow-soft: rgba(100, 116, 139, 0.38); }
+  html[data-dd-theme="glass"] #dd-theme-toggle.submenu-item { --dd-glow-soft: rgba(139, 92, 246, 0.40); }
+  html[data-dd-theme="glass"] .submenu-item:hover {
+    filter: none;
+    transform: translateY(-2px);
+    box-shadow:
+      0 0 16px 6px var(--dd-glow-soft, rgba(124, 58, 237, 0.36)),
+      0 8px 16px rgba(15, 23, 42, 0.10),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-dd-theme="glass"] .submenu-item:hover {
+      box-shadow:
+        0 0 16px 6px var(--dd-glow-soft, rgba(124, 58, 237, 0.36)),
+        0 8px 16px rgba(15, 23, 42, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+  }
+
+  html[data-dd-theme="glass"] .main-badge,
+  html[data-dd-theme="glass"] .count-badge {
+    background: linear-gradient(135deg, #ef4444, #e11d48);
+    box-shadow: 0 3px 10px rgba(225, 29, 72, 0.28);
+  }
+
+  /* ---- 表單輸入元件 ---- */
+  html[data-dd-theme="glass"] input[type="text"],
+  html[data-dd-theme="glass"] input[type="date"],
+  html[data-dd-theme="glass"] input[type="number"],
+  html[data-dd-theme="glass"] input:not([type]),
+  html[data-dd-theme="glass"] select,
+  html[data-dd-theme="glass"] textarea,
+  html[data-dd-theme="glass"] .remarks-input,
+  html[data-dd-theme="glass"] .input-other {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    border-radius: 10px;
+    color: var(--dd-ink);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+
+  html[data-dd-theme="glass"] input:focus,
+  html[data-dd-theme="glass"] select:focus,
+  html[data-dd-theme="glass"] textarea:focus,
+  html[data-dd-theme="glass"] .remarks-input:focus {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: rgba(59, 130, 246, 0.62);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+    outline: none;
+  }
+
+  html[data-dd-theme="glass"] .suggestions-list {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.12);
+  }
+
+  html[data-dd-theme="glass"] .suggestions-list div {
+    border-bottom-color: rgba(148, 163, 184, 0.15);
+  }
+
+  html[data-dd-theme="glass"] .suggestions-list div:hover {
+    background: rgba(59, 130, 246, 0.1);
+  }
+
+  /* ---- 按鈕：簡約平面 / 半透明膠囊質感 ---- */
+  html[data-dd-theme="glass"] .btn,
+  html[data-dd-theme="glass"] .btn-back,
+  html[data-dd-theme="glass"] .btn-search,
+  html[data-dd-theme="glass"] .btn-notice,
+  html[data-dd-theme="glass"] .btn-print,
+  html[data-dd-theme="glass"] .btn-cancel,
+  html[data-dd-theme="glass"] .btn-submit,
+  html[data-dd-theme="glass"] .dd-withdraw-btn,
+  html[data-dd-theme="glass"] .dd-confirm-btns button,
+  html[data-dd-theme="glass"] #dd-month-nav button,
+  html[data-dd-theme="glass"] .wrap button {
+    border-radius: 10px;
+    transition: transform 0.16s ease, box-shadow 0.18s ease, background 0.18s ease, filter 0.18s ease;
+  }
+
+  html[data-dd-theme="glass"] .btn-back,
+  html[data-dd-theme="glass"] .btn-home,
+  html[data-dd-theme="glass"] button.gray,
+  html[data-dd-theme="glass"] .dd-confirm-btns .dd-cancel {
+    background: rgba(255, 255, 255, 0.65);
+    color: #334155;
+    border: 1px solid rgba(148, 163, 184, 0.34);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  html[data-dd-theme="glass"] .btn-back:hover,
+  html[data-dd-theme="glass"] .btn-home:hover,
+  html[data-dd-theme="glass"] button.gray:hover,
+  html[data-dd-theme="glass"] .dd-confirm-btns .dd-cancel:hover {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(100, 116, 139, 0.45);
+  }
+
+  html[data-dd-theme="glass"] a.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    color: #334155;
+    font-weight: 700;
+    box-shadow: var(--dd-glass-shadow-sm);
+  }
+
+  html[data-dd-theme="glass"] a.back:hover {
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  html[data-dd-theme="glass"] .btn-search,
+  html[data-dd-theme="glass"] .btn-query,
+  html[data-dd-theme="glass"] .btn-mail,
+  html[data-dd-theme="glass"] .wrap button:not(.gray):not(.red):not(.green):not(.dd-theme-opt):not(.dd-card-edit-btn) {
+    background: rgba(37, 99, 235, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18);
+  }
+
+  /* 首頁查詢按鈕不要被上面查詢按鈕背景蓋掉 */
+  html[data-dd-theme="glass"] #btn-query-main.menu-btn.btn-query {
+    background: linear-gradient(155deg, rgba(16, 185, 129, 0.16), rgba(255, 255, 255, 0.65));
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    color: #047857;
+    box-shadow: var(--dd-glass-shadow-sm);
+  }
+
+  html[data-dd-theme="glass"] .btn-mail-all {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.9), rgba(79, 70, 229, 0.9));
+  }
+
+  html[data-dd-theme="glass"] .btn-pass,
+  html[data-dd-theme="glass"] button.green,
+  html[data-dd-theme="glass"] .dd-confirm-btns .dd-ok,
+  html[data-dd-theme="glass"] #dd-merge-go:not(:disabled) {
+    background: rgba(5, 150, 105, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.18);
+  }
+
+  html[data-dd-theme="glass"] .btn-reject,
+  html[data-dd-theme="glass"] .btn-cancel,
+  html[data-dd-theme="glass"] .dd-withdraw-btn:not(:disabled),
+  html[data-dd-theme="glass"] button.red {
+    background: rgba(220, 38, 38, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.16);
+  }
+
+  html[data-dd-theme="glass"] .btn-print {
+    background: rgba(109, 40, 217, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+  }
+
+  html[data-dd-theme="glass"] .btn-notice {
+    background: rgba(217, 119, 6, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 18px;
+  }
+
+  html[data-dd-theme="glass"] .btn-submit {
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    border-radius: 12px;
+    padding: 10px 32px;
+  }
+
+  html[data-dd-theme="glass"] .btn-submit:active {
+    transform: translateY(1px);
+  }
+
+  html[data-dd-theme="glass"] .btn-switch-mode {
+    background: rgba(109, 40, 217, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(109, 40, 217, 0.18);
+  }
+
+  html[data-dd-theme="glass"] .btn-archive {
+    background: rgba(71, 85, 105, 0.82);
+  }
+
+  /* ---- 提示條 / 徽章 / 注意事項 ---- */
+  html[data-dd-theme="glass"] .applicant-info,
+  html[data-dd-theme="glass"] .user-badge {
+    background: rgba(255, 255, 255, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 7px 18px;
+    box-shadow: var(--dd-glass-shadow-sm);
+    color: var(--dd-ink);
+  }
+
+  html[data-dd-theme="glass"] .notice-content {
+    background: rgba(254, 249, 195, 0.68);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(250, 204, 21, 0.38);
+    border-radius: 14px;
+    color: #713f12;
+  }
+
+  html[data-dd-theme="glass"] .tag {
+    border-radius: 8px;
+    background: rgba(241, 245, 249, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+
+  html[data-dd-theme="glass"] .serial-tag {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 28px !important;
+    box-sizing: border-box !important;
+    padding: 0 13px !important;
+    line-height: 1 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(226, 232, 240, 0.68)) !important;
+    backdrop-filter: blur(12px) saturate(165%);
+    -webkit-backdrop-filter: blur(12px) saturate(165%);
+    border: 1px solid rgba(148, 163, 184, 0.45) !important;
+    color: #1e293b !important;
+    font-weight: 800 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+    vertical-align: middle !important;
+  }
+
+  html[data-dd-theme="glass"] .status-pass:not(.card) {
+    background: linear-gradient(135deg, rgba(209, 250, 229, 0.90), rgba(167, 243, 208, 0.76)) !important;
+    color: #065f46 !important;
+    border: 1px solid rgba(16, 185, 129, 0.48) !important;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  }
+  html[data-dd-theme="glass"] .status-fail:not(.card) {
+    background: linear-gradient(135deg, rgba(254, 226, 226, 0.90), rgba(254, 202, 202, 0.76)) !important;
+    color: #991b1b !important;
+    border: 1px solid rgba(239, 68, 68, 0.48) !important;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  }
+  html[data-dd-theme="glass"] .status-wait:not(.card) {
+    background: linear-gradient(135deg, rgba(254, 243, 199, 0.92), rgba(253, 230, 138, 0.76)) !important;
+    color: #92400e !important;
+    border: 1px solid rgba(245, 158, 11, 0.48) !important;
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  }
+  html[data-dd-theme="glass"] .status-cancel:not(.card) {
+    background: linear-gradient(135deg, rgba(226, 232, 240, 0.88), rgba(203, 213, 225, 0.74)) !important;
+    color: #475569 !important;
+    border: 1px solid rgba(148, 163, 184, 0.48) !important;
+    box-shadow: 0 2px 6px rgba(100, 116, 139, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  }
+
+  html[data-dd-theme="glass"] .teacher-link {
+    background: rgba(236, 253, 245, 0.75);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    box-shadow: none;
+  }
+
+  /* ---- 表格與課表 ---- */
+  html[data-dd-theme="glass"] .table-responsive,
+  html[data-dd-theme="glass"] .table-wrapper {
+    border: 1px solid rgba(147, 197, 253, 0.36);
+    border-radius: 14px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.56), rgba(239, 246, 255, 0.42));
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  html[data-dd-theme="glass"] table:not(.batch-table):not(.schedule-table) {
+    background: transparent;
+  }
+
+  html[data-dd-theme="glass"] table:not(.batch-table):not(.schedule-table) th {
+    background: linear-gradient(180deg, rgba(226, 236, 252, 0.90), rgba(203, 219, 246, 0.80));
+    color: #1e3a8a;
+    border-bottom: 1px solid rgba(147, 197, 253, 0.48);
+    backdrop-filter: blur(8px);
+  }
+
+  html[data-dd-theme="glass"] table:not(.batch-table):not(.schedule-table) th.sortable:hover {
+    background: rgba(191, 219, 254, 0.90);
+  }
+
+  html[data-dd-theme="glass"] .sort-icon {
+    color: #2563eb;
+  }
+
+  html[data-dd-theme="glass"] .batch-table th {
+    background: linear-gradient(180deg, rgba(239, 246, 255, 0.82), rgba(226, 232, 240, 0.70));
+    color: #334155;
+    border-bottom-color: var(--dd-glass-line);
+  }
+
+  html[data-dd-theme="glass"] td {
+    border-color: rgba(148, 163, 184, 0.2);
+  }
+
+  html[data-dd-theme="glass"] tbody tr:nth-child(even) {
+    background-color: rgba(255, 255, 255, 0.34);
+  }
+
+  html[data-dd-theme="glass"] tbody tr:nth-child(odd) {
+    background-color: rgba(239, 246, 255, 0.22);
+  }
+
+  html[data-dd-theme="glass"] .wrap th {
+    background: linear-gradient(180deg, rgba(239, 246, 255, 0.88), rgba(219, 234, 254, 0.74));
+    color: #1e3a8a;
+    border-bottom: 1px solid rgba(147, 197, 253, 0.45);
+  }
+
+  /* 課表格子：左右統一舒適的霧面冰藍／石板灰層次，確保所有節次清晰可讀 */
+  html[data-dd-theme="glass"] #panel-A,
+  html[data-dd-theme="glass"] #panel-B {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.78), rgba(241, 245, 249, 0.66));
+  }
+
+  html[data-dd-theme="glass"] #container-A table,
+  html[data-dd-theme="glass"] #container-B table,
+  html[data-dd-theme="glass"] #schedule-container table,
+  html[data-dd-theme="glass"] .schedule-table,
+  html[data-dd-theme="glass"] .dde-tt,
+  html[data-dd-theme="glass"] .dd-qtt-table {
+    border-collapse: separate !important;
+    border-spacing: 5px !important;
+    padding: 7px;
+    border-radius: 16px;
+    background: linear-gradient(155deg, rgba(203, 213, 225, 0.38), rgba(191, 219, 254, 0.34));
+    border: 1px solid rgba(148, 163, 184, 0.36);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+  }
+
+  html[data-dd-theme="glass"] .dde-tt {
+    border-spacing: 4px !important;
+    padding: 5px;
+    border-radius: 14px;
+  }
+
+  html[data-dd-theme="glass"] #container-A tbody tr,
+  html[data-dd-theme="glass"] #container-B tbody tr,
+  html[data-dd-theme="glass"] #schedule-container tbody tr,
+  html[data-dd-theme="glass"] .schedule-table tbody tr,
+  html[data-dd-theme="glass"] .dde-tt tbody tr,
+  html[data-dd-theme="glass"] .dd-qtt-table tbody tr {
+    background-color: transparent !important;
+  }
+
+  html[data-dd-theme="glass"] #container-A table th,
+  html[data-dd-theme="glass"] #container-B table th,
+  html[data-dd-theme="glass"] #schedule-container table th,
+  html[data-dd-theme="glass"] .schedule-table th,
+  html[data-dd-theme="glass"] .dde-tt th,
+  html[data-dd-theme="glass"] .dd-qtt-table th {
+    background: linear-gradient(180deg, rgba(224, 236, 252, 0.94), rgba(199, 219, 248, 0.84)) !important;
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    color: #1e3a8a !important;
+    border: 1px solid rgba(147, 197, 253, 0.65) !important;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(30, 58, 138, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    font-weight: 700;
+  }
+
+  html[data-dd-theme="glass"] #container-A table th.clickable-header:hover,
+  html[data-dd-theme="glass"] #container-B table th.clickable-header:hover,
+  html[data-dd-theme="glass"] .dde-tt th.clickable-header:hover,
+  html[data-dd-theme="glass"] .dd-qtt-table th.clickable-header:hover {
+    background: linear-gradient(180deg, rgba(191, 219, 254, 0.96), rgba(147, 197, 253, 0.82)) !important;
+    color: #1d4ed8 !important;
+    border-color: rgba(96, 165, 250, 0.85) !important;
+  }
+
+  html[data-dd-theme="glass"] #container-A table th.current-day-header,
+  html[data-dd-theme="glass"] #container-B table th.current-day-header,
+  html[data-dd-theme="glass"] .dde-tt th.current-day-header,
+  html[data-dd-theme="glass"] .dd-qtt-table th.current-day-header {
+    background: linear-gradient(180deg, rgba(219, 234, 254, 0.96), rgba(191, 219, 254, 0.88)) !important;
+    color: #1d4ed8 !important;
+    border-bottom: 3px solid rgba(37, 99, 235, 0.85) !important;
+    top: 0 !important;
+  }
+
+  html[data-dd-theme="glass"] #container-A table th.dd-exam-col,
+  html[data-dd-theme="glass"] #container-B table th.dd-exam-col,
+  html[data-dd-theme="glass"] .dde-tt th.dd-exam-col,
+  html[data-dd-theme="glass"] .dd-qtt-table th.dd-exam-col {
+    background: rgba(254, 226, 226, 0.88) !important;
+    color: #b91c1c !important;
+    border-color: rgba(252, 165, 165, 0.78) !important;
+  }
+
+  /* 一般空堂格：清楚的半透明玻璃格線，不再糊成一片 */
+  html[data-dd-theme="glass"] #container-A td:not(.period-col):not(.lunch-cell),
+  html[data-dd-theme="glass"] #container-B td:not(.period-col):not(.lunch-cell),
+  html[data-dd-theme="glass"] #schedule-container td:not(.period-col):not(.lunch-cell),
+  html[data-dd-theme="glass"] .schedule-table td:not(.period-col):not(.lunch-cell),
+  html[data-dd-theme="glass"] .dde-tt td:not(.period-col):not(.lunch-cell),
+  html[data-dd-theme="glass"] .dd-qtt-table td:not(.period-col):not(.lunch-cell) {
+    background: rgba(255, 255, 255, 0.56);
+    backdrop-filter: blur(10px) saturate(150%);
+    -webkit-backdrop-filter: blur(10px) saturate(150%);
+    border: 1px solid rgba(148, 163, 184, 0.30);
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+  }
+
+  /* 非當日空堂格（disabled-cell）：保留清楚格線，但視覺稍微退後 */
+  html[data-dd-theme="glass"] #container-A .disabled-cell,
+  html[data-dd-theme="glass"] #container-B .disabled-cell,
+  html[data-dd-theme="glass"] .dde-tt .disabled-cell {
+    background: rgba(248, 250, 252, 0.50) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(148, 163, 184, 0.28) !important;
+    color: #94a3b8 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+  }
+
+  /* 有課的格子（包含非當日 disabled-cell）：維持清晰的白霧玻璃卡片與深色字，整週課表都清楚可讀 */
+  html[data-dd-theme="glass"] #container-A td:not(.period-col):not(.lunch-cell):has(.course-name),
+  html[data-dd-theme="glass"] #container-B td:not(.period-col):not(.lunch-cell):has(.course-name),
+  html[data-dd-theme="glass"] #schedule-container td:not(.period-col):not(.lunch-cell):has(.course-name),
+  html[data-dd-theme="glass"] .schedule-table td:not(.period-col):not(.lunch-cell):has(.course-cell),
+  html[data-dd-theme="glass"] .schedule-table td:not(.period-col):not(.lunch-cell):has(.cell-course),
+  html[data-dd-theme="glass"] .dde-tt td:not(.period-col):not(.lunch-cell):has(.course-name),
+  html[data-dd-theme="glass"] .dd-qtt-table td:not(.period-col):not(.lunch-cell):has(.course-name) {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.88), rgba(241, 247, 255, 0.78)) !important;
+    backdrop-filter: blur(14px) saturate(165%);
+    -webkit-backdrop-filter: blur(14px) saturate(165%);
+    border: 1px solid rgba(147, 197, 253, 0.52) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+  }
+
+  html[data-dd-theme="glass"] #container-A td.disabled-cell:has(.course-name),
+  html[data-dd-theme="glass"] #container-B td.disabled-cell:has(.course-name),
+  html[data-dd-theme="glass"] .dde-tt td.disabled-cell:has(.course-name) {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.76), rgba(241, 245, 249, 0.68)) !important;
+    border: 1px solid rgba(148, 163, 184, 0.38) !important;
+  }
+
+  html[data-dd-theme="glass"] #body-A td:hover:not(.period-col):not(.lunch-cell):not(.disabled-cell):not(.dd-nosub),
+  html[data-dd-theme="glass"] #body-B td:hover:not(.period-col):not(.lunch-cell):not(.disabled-cell):not(.dd-nosub),
+  html[data-dd-theme="glass"] .dde-tt td:hover:not(.period-col):not(.lunch-cell):not(.dd-nosub) {
+    background: linear-gradient(160deg, rgba(224, 242, 254, 0.94), rgba(219, 234, 254, 0.86)) !important;
+    border-color: rgba(59, 130, 246, 0.65) !important;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+  }
+
+  /* 節次欄（1~8、午）：清晰柔藍霧面 */
+  html[data-dd-theme="glass"] #container-A td.period-col,
+  html[data-dd-theme="glass"] #container-B td.period-col,
+  html[data-dd-theme="glass"] #schedule-container td.period-col,
+  html[data-dd-theme="glass"] .schedule-table td.period-col,
+  html[data-dd-theme="glass"] .dde-tt td.period-col,
+  html[data-dd-theme="glass"] .dd-qtt-table td.period-col {
+    background: linear-gradient(180deg, rgba(232, 241, 253, 0.86), rgba(219, 234, 254, 0.74)) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(147, 197, 253, 0.52) !important;
+    border-radius: 10px;
+    color: #1e3a8a !important;
+    font-weight: 700;
+  }
+
+  html[data-dd-theme="glass"] #container-A .lunch-row td,
+  html[data-dd-theme="glass"] #container-B .lunch-row td,
+  html[data-dd-theme="glass"] #schedule-container .lunch-row td,
+  html[data-dd-theme="glass"] .schedule-table .lunch-row td,
+  html[data-dd-theme="glass"] .dde-tt .lunch-row td,
+  html[data-dd-theme="glass"] .dd-qtt-table .lunch-row td {
+    background: linear-gradient(90deg, rgba(224, 242, 254, 0.74), rgba(238, 242, 255, 0.72), rgba(224, 242, 254, 0.74)) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(147, 197, 253, 0.45) !important;
+    border-radius: 10px;
+    color: #334155 !important;
+  }
+
+  /* 當日可點選欄（highlight-day）：淡藍底＋藍框，比其他格子稍亮、不過度 */
+  html[data-dd-theme="glass"] #container-A #body-A td.highlight-day:not(.selected-cell):not(.mirror-cell),
+  html[data-dd-theme="glass"] #container-B #body-B td.highlight-day:not(.selected-cell):not(.mirror-cell),
+  html[data-dd-theme="glass"].dd-fixrows #body-A td.highlight-day:not(.selected-cell):not(.mirror-cell),
+  html[data-dd-theme="glass"].dd-fixrows #body-B td.highlight-day:not(.selected-cell):not(.mirror-cell),
+  html[data-dd-theme="glass"] td.highlight-day:not(.selected-cell):not(.mirror-cell) {
+    background: linear-gradient(180deg, rgba(232, 244, 253, 0.92), rgba(206, 230, 250, 0.82)) !important;
+    backdrop-filter: blur(16px) saturate(170%);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+    border: 1.5px solid rgba(37, 99, 235, 0.72) !important;
+    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 3px 10px rgba(37, 99, 235, 0.08) !important;
+  }
+
+  /* 被選擇的課程（selected-cell）：溫暖柔和的琥珀橘磨砂玻璃＋粗框＋右上勾選徽章 */
+  html[data-dd-theme="glass"] #container-A #body-A td.selected-cell,
+  html[data-dd-theme="glass"] #container-B #body-B td.selected-cell,
+  html[data-dd-theme="glass"].dd-fixrows #body-A td.selected-cell,
+  html[data-dd-theme="glass"].dd-fixrows #body-B td.selected-cell,
+  html[data-dd-theme="glass"] td.selected-cell {
+    position: relative !important;
+    background: linear-gradient(145deg, rgba(255, 237, 213, 0.95), rgba(254, 215, 170, 0.88)) !important;
+    backdrop-filter: blur(16px) saturate(175%);
+    -webkit-backdrop-filter: blur(16px) saturate(175%);
+    border: 2px solid #ea580c !important;
+    box-shadow: inset 0 0 0 1.5px #f97316, 0 0 0 3px rgba(249, 115, 22, 0.22), 0 8px 20px rgba(234, 88, 12, 0.22) !important;
+    z-index: 12 !important;
+  }
+
+  html[data-dd-theme="glass"] td.selected-cell::after {
+    content: '✓';
+    position: absolute;
+    top: 3px;
+    right: 4px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 17px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(194, 65, 12, 0.34);
+    pointer-events: none;
+  }
+
+  html[data-dd-theme="glass"] td.selected-cell .course-name {
+    color: #7c2d12 !important;
+    font-weight: 900 !important;
+  }
+
+  html[data-dd-theme="glass"] td.selected-cell .class-name {
+    background-color: #ea580c !important;
+    border-color: #c2410c !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(234, 88, 12, 0.24);
+  }
+
+  html[data-dd-theme="glass"] td.selected-cell .course-attr {
+    color: #c2410c !important;
+    font-weight: 800 !important;
+  }
+
+  /* 另一側對應節次（mirror-cell）：鮮明水藍玻璃＋清晰藍色虛線框 */
+  html[data-dd-theme="glass"] #container-A #body-A td.mirror-cell,
+  html[data-dd-theme="glass"] #container-B #body-B td.mirror-cell,
+  html[data-dd-theme="glass"].dd-fixrows #body-A td.mirror-cell,
+  html[data-dd-theme="glass"].dd-fixrows #body-B td.mirror-cell,
+  html[data-dd-theme="glass"] td.mirror-cell {
+    background: linear-gradient(145deg, rgba(191, 219, 254, 0.90), rgba(147, 197, 253, 0.80)) !important;
+    backdrop-filter: blur(14px) saturate(175%);
+    -webkit-backdrop-filter: blur(14px) saturate(175%);
+    border: 2px dashed #2563eb !important;
+    box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.25), 0 6px 16px rgba(37, 99, 235, 0.20) !important;
+    outline: none !important;
+    z-index: 11 !important;
+  }
+
+  html[data-dd-theme="glass"] .dd-nosub {
+    background: repeating-linear-gradient(45deg, rgba(241, 245, 249, 0.74), rgba(241, 245, 249, 0.74) 6px, rgba(226, 232, 240, 0.74) 6px, rgba(226, 232, 240, 0.74) 12px) !important;
+    border: 1px solid rgba(148, 163, 184, 0.42) !important;
+    border-radius: 10px;
+  }
+
+  html[data-dd-theme="glass"] .dd-nosub.dd-locked {
+    background: repeating-linear-gradient(45deg, rgba(254, 243, 199, 0.76), rgba(254, 243, 199, 0.76) 6px, rgba(253, 230, 138, 0.62) 6px, rgba(253, 230, 138, 0.62) 12px) !important;
+    border: 1px solid rgba(217, 119, 6, 0.42) !important;
+  }
+
+  html[data-dd-theme="glass"] .dd-nosub.dd-exam {
+    background: repeating-linear-gradient(45deg, rgba(254, 226, 226, 0.78), rgba(254, 226, 226, 0.78) 6px, rgba(254, 202, 202, 0.68) 6px, rgba(254, 202, 202, 0.68) 12px) !important;
+    border: 1px solid rgba(239, 68, 68, 0.45) !important;
+  }
+
+  html[data-dd-theme="glass"] .course-name {
+    color: #1e293b !important;
+  }
+
+  html[data-dd-theme="glass"] .disabled-cell .course-name {
+    color: #334155 !important;
+  }
+
+  html[data-dd-theme="glass"] .course-attr {
+    color: #e11d48 !important;
+  }
+
+  html[data-dd-theme="glass"] .class-name {
+    background-color: rgba(219, 234, 254, 0.80) !important;
+    border: 1px solid rgba(147, 197, 253, 0.55) !important;
+    color: #1d4ed8 !important;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-weight: 600;
+  }
+
+  html[data-dd-theme="glass"] .dd-cell-note {
+    border-radius: 6px;
+    padding: 1px 5px;
+  }
+
+  html[data-dd-theme="glass"] #schedule-container > div:first-child {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(255, 255, 255, 0.72)) !important;
+    color: #1e293b !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  /* ---- 申請頁底部懸浮送出列：磨砂玻璃 Dock ---- */
+  html[data-dd-theme="glass"] .action-bar {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(148, 163, 184, 0.28);
+    color: var(--dd-ink);
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.06);
+  }
+
+  html[data-dd-theme="glass"] .action-bar .status-msg {
+    color: #b45309;
+  }
+
+  /* ---- 遮罩 / 彈窗 / 浮動連結 ---- */
+  html[data-dd-theme="glass"] .loading-overlay {
+    background: rgba(241, 245, 249, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  html[data-dd-theme="glass"] .dd-confirm-overlay,
+  html[data-dd-theme="glass"] .modal-overlay {
+    background: rgba(15, 23, 42, 0.34);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  html[data-dd-theme="glass"] .modal-header {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.90), rgba(219, 234, 254, 0.82));
+    color: #1e3a8a;
+    border-bottom: 1px solid rgba(147, 197, 253, 0.45);
+    backdrop-filter: blur(12px);
+  }
+
+  html[data-dd-theme="glass"] .modal-close {
+    color: #475569;
+  }
+
+  html[data-dd-theme="glass"] .modal-close:hover {
+    color: #1e3a8a;
+  }
+
+  html[data-dd-theme="glass"] #dd-admin-links {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.82), rgba(245, 243, 255, 0.80));
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid rgba(167, 139, 250, 0.38);
+    border-radius: 999px;
+    padding: 5px;
+    box-shadow: 0 8px 28px rgba(79, 70, 229, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  html[data-dd-theme="glass"] #dd-admin-links a {
+    background: rgba(255, 255, 255, 0.76);
+    color: #312e81;
+    border: 1px solid rgba(167, 139, 250, 0.28);
+    border-radius: 999px;
+    padding: 6px 14px;
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.06);
+    font-weight: 700;
+  }
+
+  html[data-dd-theme="glass"] #dd-admin-links a:hover {
+    background: rgba(255, 255, 255, 0.96);
+    color: #4338ca;
+  }
+
+  html[data-dd-theme="glass"] #sa-bar .sa-pill {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.78), rgba(51, 65, 85, 0.78));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+  }
+
+  html[data-dd-theme="glass"] #sa-bar a,
+  html[data-dd-theme="glass"] #sa-bar button {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(147, 197, 253, 0.34);
+    border-radius: 10px;
+    color: #1e293b;
+  }
+
+  html[data-dd-theme="glass"] #sa-bar a:hover,
+  html[data-dd-theme="glass"] #sa-bar button:hover {
+    background: rgba(239, 246, 255, 0.92);
+    border-color: rgba(96, 165, 250, 0.50);
+  }
+
+  html[data-dd-theme="glass"] #dd-month-nav button {
+    background: rgba(255, 255, 255, 0.80);
+    border: 1px solid rgba(147, 197, 253, 0.45);
+    color: #1d4ed8;
+  }
+
+  html[data-dd-theme="glass"] #dd-month-nav button:hover {
+    background: rgba(219, 234, 254, 0.92);
+  }
+
+  html[data-dd-theme="glass"] .tabs button {
+    background: rgba(239, 246, 255, 0.65);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    border-bottom: none;
+    border-radius: 10px 10px 0 0;
+    color: #334155;
+  }
+
+  html[data-dd-theme="glass"] .tabs button.on {
+    background: rgba(255, 255, 255, 0.92);
+    color: #047857;
+  }
+
+  /* ---- 磨砂玻璃日曆彈窗 ---- */
+  html[data-dd-theme="glass"] input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0.72;
+    cursor: pointer;
+    filter: hue-rotate(190deg) saturate(1.4);
+    pointer-events: none; /* 點擊由自訂日曆接手，避免再開原生選擇器 */
+  }
+
+  html[data-dd-theme="glass"] #dd-glass-cal,
+  html.dd-theme-glass #dd-glass-cal,
+  #dd-glass-cal.dd-glass-cal {
+    position: fixed;
+    z-index: 2147483000;
+    width: 280px;
+    padding: 12px;
+    box-sizing: border-box;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #ffffff;
+    background-image: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    opacity: 1;
+    isolation: isolate;
+    border: 1px solid #c9d8ee;
+    box-shadow: 0 20px 44px rgba(30, 58, 138, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.9);
+    font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+    color: #1e293b;
+    user-select: none;
+    animation: ddCalIn 0.14s ease-out;
+  }
+
+  @keyframes ddCalIn {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-ym {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-ym select {
+    padding: 4px 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e3a8a;
+    background: #e8f1fd;
+    border: 1px solid #93c5fd;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-nav {
+    display: flex;
+    gap: 4px;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-nav button {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid #93c5fd;
+    background: #ffffff;
+    color: #1d4ed8;
+    font-size: 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s ease;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-nav button:hover {
+    background: rgba(219, 234, 254, 0.92);
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-wk {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-wk span:first-child,
+  html[data-dd-theme="glass"] .dd-cal-wk span:last-child {
+    color: #64748b;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-grid,
+  html[data-dd-theme="glass"] .dd-cal-wk {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-day {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    box-sizing: border-box;
+    height: 32px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #1e293b;
+    font: 13px/1 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-day.dd-cal-wkend:not(.dd-cal-sel) {
+    color: #475569;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-day.dd-cal-out {
+    opacity: 0.36;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-day:hover:not(:disabled):not(.dd-cal-sel) {
+    background: rgba(219, 234, 254, 0.82);
+    border-color: rgba(147, 197, 253, 0.55);
+    color: #1d4ed8;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-day.dd-cal-today-cell:not(.dd-cal-sel) {
+    background: rgba(239, 246, 255, 0.78);
+    border: 1.5px solid rgba(59, 130, 246, 0.70);
+    color: #1d4ed8;
+    font-weight: 700;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-day.dd-cal-sel {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #fff;
+    font-weight: 700;
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-day:disabled {
+    opacity: 0.22;
+    cursor: not-allowed;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-foot button {
+    padding: 4px 12px;
+    border-radius: 8px;
+    font: 700 12.5px 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-clear {
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.34);
+    color: #64748b;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-clear:hover {
+    background: rgba(254, 226, 226, 0.72);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #dc2626;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-today {
+    background: rgba(219, 234, 254, 0.78);
+    border: 1px solid rgba(147, 197, 253, 0.55);
+    color: #1d4ed8;
+  }
+
+  html[data-dd-theme="glass"] .dd-cal-today:hover {
+    background: rgba(191, 219, 254, 0.92);
+  }
+
+  /* ---- 提示框 / 警告條 / 氣泡標籤：磨砂玻璃 + 前景色 ---- */
+  html[data-dd-theme="glass"] .dd-need-date {
+    background: linear-gradient(135deg, rgba(255, 247, 237, 0.80), rgba(254, 243, 199, 0.58));
+    backdrop-filter: blur(14px) saturate(165%);
+    -webkit-backdrop-filter: blur(14px) saturate(165%);
+    border: 1px solid rgba(251, 146, 60, 0.44);
+    border-radius: 12px;
+    padding: 8px 14px;
+    color: #c2410c;
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 14px rgba(234, 88, 12, 0.08);
+  }
+
+  html[data-dd-theme="glass"] .dd-exam-banner {
+    background: linear-gradient(135deg, rgba(254, 242, 242, 0.82), rgba(254, 226, 226, 0.62));
+    backdrop-filter: blur(14px) saturate(165%);
+    -webkit-backdrop-filter: blur(14px) saturate(165%);
+    border: 1px solid rgba(248, 113, 113, 0.46);
+    border-radius: 12px;
+    padding: 8px 14px;
+    color: #b91c1c;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 14px rgba(220, 38, 38, 0.08);
+  }
+
+  html[data-dd-theme="glass"] .dd-date-wrap.dd-date-empty input[type="date"] {
+    background: linear-gradient(135deg, rgba(255, 251, 235, 0.82), rgba(255, 255, 255, 0.72));
+    border-color: rgba(245, 158, 11, 0.62) !important;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  }
+
+  html[data-dd-theme="glass"] .dd-date-ph {
+    color: #d97706;
+  }
+
+  html[data-dd-theme="glass"] .dd-xweek {
+    background: linear-gradient(135deg, rgba(254, 226, 226, 0.86), rgba(254, 202, 202, 0.72));
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(248, 113, 113, 0.50);
+    color: #b91c1c;
+    box-shadow: 0 2px 10px rgba(220, 38, 38, 0.12);
+  }
+
+  html[data-dd-theme="glass"] #dd-merge-hint {
+    background: linear-gradient(135deg, rgba(255, 247, 237, 0.86), rgba(254, 235, 200, 0.70));
+    backdrop-filter: blur(10px);
+    border-color: rgba(251, 146, 60, 0.50);
+    color: #9a3412;
+  }
+
+  html[data-dd-theme="glass"] .dd-merge-head {
+    background: linear-gradient(135deg, rgba(255, 247, 237, 0.78), rgba(254, 243, 199, 0.58));
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(251, 146, 60, 0.35);
+    border-left: 5px solid rgba(245, 158, 11, 0.85);
+    border-radius: 10px;
+    color: #7c2d12;
+  }
+
+  html[data-dd-theme="glass"] .dd-refreshing::after {
+    background: rgba(30, 58, 138, 0.78);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+  }
+
+  html[data-dd-theme="glass"] #sa-toasts div {
+    background: rgba(37, 99, 235, 0.84);
+    backdrop-filter: blur(14px) saturate(165%);
+    -webkit-backdrop-filter: blur(14px) saturate(165%);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(30, 58, 138, 0.22);
+  }
+
+  html[data-dd-theme="glass"] #sa-toasts div.mail {
+    background: rgba(234, 88, 12, 0.86);
+  }
+
+  /* ---- 智慧找人小幫手彈窗 (#helper-modal) & 右下浮動按鈕 ---- */
+  html[data-dd-theme="glass"] #helper-modal .modal-content {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.88), rgba(239, 246, 255, 0.78));
+    backdrop-filter: blur(22px) saturate(175%);
+    -webkit-backdrop-filter: blur(22px) saturate(175%);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 18px;
+    box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  }
+
+  html[data-dd-theme="glass"] .helper-header {
+    color: #1e3a8a;
+    border-bottom: 1.5px solid rgba(147, 197, 253, 0.55);
+  }
+
+  html[data-dd-theme="glass"] .helper-table {
+    border-collapse: separate !important;
+    border-spacing: 5px !important;
+    padding: 6px;
+    border-radius: 14px;
+    background: linear-gradient(155deg, rgba(203, 213, 225, 0.35), rgba(191, 219, 254, 0.32));
+    border: 1px solid rgba(148, 163, 184, 0.34);
+  }
+
+  html[data-dd-theme="glass"] .helper-table th {
+    background: linear-gradient(180deg, rgba(224, 236, 252, 0.94), rgba(199, 219, 248, 0.84)) !important;
+    color: #1e3a8a !important;
+    border: 1px solid rgba(147, 197, 253, 0.60) !important;
+    border-radius: 9px;
+  }
+
+  html[data-dd-theme="glass"] .helper-table td {
+    border-radius: 9px;
+  }
+
+  html[data-dd-theme="glass"] .helper-table .cell-empty {
+    background: rgba(255, 255, 255, 0.48);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #94a3b8;
+  }
+
+  html[data-dd-theme="glass"] .helper-table .cell-active {
+    background: linear-gradient(145deg, rgba(236, 253, 245, 0.92), rgba(209, 250, 229, 0.82)) !important;
+    border: 1.5px solid rgba(16, 185, 129, 0.72) !important;
+    box-shadow: 0 3px 10px rgba(5, 150, 105, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  html[data-dd-theme="glass"] .helper-table .cell-active:hover {
+    background: linear-gradient(145deg, rgba(209, 250, 229, 0.96), rgba(167, 243, 208, 0.88)) !important;
+  }
+
+  html[data-dd-theme="glass"] .p1-block {
+    background: linear-gradient(135deg, rgba(254, 242, 242, 0.88), rgba(254, 226, 226, 0.72));
+    border-color: rgba(248, 113, 113, 0.48);
+    border-radius: 10px;
+  }
+
+  html[data-dd-theme="glass"] .p2-block {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.88), rgba(219, 234, 254, 0.72));
+    border-color: rgba(96, 165, 250, 0.48);
+    border-radius: 10px;
+  }
+
+  html[data-dd-theme="glass"] .p3-block {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(148, 163, 184, 0.32);
+    border-radius: 10px;
+  }
+
+  html[data-dd-theme="glass"] .btn-toggle-others {
+    background: rgba(239, 246, 255, 0.75);
+    border: 1px solid rgba(147, 197, 253, 0.42);
+    border-radius: 10px;
+    color: #1e40af;
+  }
+
+  /* ---- 右下角浮動圓形按鈕 (.floating-toolbar / .float-btn) ---- */
+  html[data-dd-theme="glass"] .float-btn {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(219, 234, 254, 0.64)) !important;
+    backdrop-filter: blur(16px) saturate(175%);
+    -webkit-backdrop-filter: blur(16px) saturate(175%);
+    border: 1.5px solid rgba(147, 197, 253, 0.75) !important;
+    box-shadow: 0 8px 22px rgba(30, 58, 138, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.96) !important;
+    color: #1e3a8a !important;
+    opacity: 1 !important;
+  }
+
+  html[data-dd-theme="glass"] .float-btn:hover {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(191, 219, 254, 0.80)) !important;
+    border-color: rgba(96, 165, 250, 0.90) !important;
+    box-shadow: 0 12px 26px rgba(37, 99, 235, 0.22), inset 0 1px 1px rgba(255, 255, 255, 1) !important;
+    transform: translateY(-3px) scale(1.04);
+  }
+
+  html[data-dd-theme="glass"] .float-btn.helper {
+    background: linear-gradient(145deg, rgba(236, 253, 245, 0.82), rgba(167, 243, 208, 0.64)) !important;
+    border: 1.5px solid rgba(52, 211, 153, 0.75) !important;
+    box-shadow: 0 8px 22px rgba(5, 150, 105, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.96) !important;
+    color: #065f46 !important;
+  }
+
+  html[data-dd-theme="glass"] .float-btn.helper:hover {
+    background: linear-gradient(145deg, rgba(236, 253, 245, 0.94), rgba(110, 231, 183, 0.78)) !important;
+    border-color: rgba(16, 185, 129, 0.90) !important;
+    box-shadow: 0 12px 26px rgba(5, 150, 105, 0.24), inset 0 1px 1px rgba(255, 255, 255, 1) !important;
+  }
+
+  html[data-dd-theme="glass"] .float-btn.home {
+    background: linear-gradient(145deg, rgba(255, 251, 235, 0.84), rgba(254, 215, 170, 0.68)) !important;
+    border: 1.5px solid rgba(251, 146, 60, 0.72) !important;
+    box-shadow: 0 8px 22px rgba(217, 119, 6, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.96) !important;
+    color: #9a3412 !important;
+  }
+
+  html[data-dd-theme="glass"] .float-btn.home:hover {
+    background: linear-gradient(145deg, rgba(255, 251, 235, 0.95), rgba(253, 186, 116, 0.82)) !important;
+    border-color: rgba(234, 88, 12, 0.88) !important;
+    box-shadow: 0 12px 26px rgba(234, 88, 12, 0.24), inset 0 1px 1px rgba(255, 255, 255, 1) !important;
+  }
+
+  html[data-dd-theme="glass"] .float-btn.theme-btn {
+    background: linear-gradient(145deg, rgba(245, 243, 255, 0.84), rgba(221, 214, 254, 0.70)) !important;
+    border: 1.5px solid rgba(167, 139, 250, 0.74) !important;
+    box-shadow: 0 8px 22px rgba(124, 58, 237, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.96) !important;
+    color: #5b21b6 !important;
+  }
+
+  html[data-dd-theme="glass"] .float-btn.theme-btn:hover {
+    background: linear-gradient(145deg, rgba(245, 243, 255, 0.96), rgba(196, 181, 253, 0.84)) !important;
+    border-color: rgba(139, 92, 246, 0.90) !important;
+    box-shadow: 0 12px 26px rgba(124, 58, 237, 0.24), inset 0 1px 1px rgba(255, 255, 255, 1) !important;
+  }
+
+  html[data-dd-theme="glass"] .float-btn::after {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.90), rgba(239, 246, 255, 0.84)) !important;
+    backdrop-filter: blur(14px) saturate(165%);
+    -webkit-backdrop-filter: blur(14px) saturate(165%);
+    color: #1e293b !important;
+    border: 1px solid rgba(147, 197, 253, 0.55);
+    border-radius: 10px;
+    padding: 5px 12px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  /* ---- 審核卡片上的「✏️ 編輯」按鈕、已修改磨砂徽章與磨砂玻璃編輯彈窗 (.dd-edit-modal) ---- */
+  html[data-dd-theme="glass"] .dd-card-edit-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px;
+    height: 28px !important;
+    box-sizing: border-box !important;
+    padding: 0 13px !important;
+    line-height: 1 !important;
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.86), rgba(224, 231, 255, 0.72));
+    backdrop-filter: blur(12px) saturate(165%);
+    -webkit-backdrop-filter: blur(12px) saturate(165%);
+    border: 1px solid rgba(147, 197, 253, 0.55);
+    border-radius: 999px;
+    color: #1e40af;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+    vertical-align: middle !important;
+  }
+
+  html[data-dd-theme="glass"] .dd-card-edit-btn:hover {
+    background: linear-gradient(135deg, rgba(219, 234, 254, 0.95), rgba(199, 210, 254, 0.85));
+    border-color: rgba(96, 165, 250, 0.75);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.16);
+  }
+
+  html[data-dd-theme="glass"] .dd-edited-card-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px;
+    height: 28px !important;
+    box-sizing: border-box !important;
+    padding: 0 13px !important;
+    line-height: 1 !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, rgba(245, 243, 255, 0.84), rgba(233, 213, 255, 0.68)) !important;
+    backdrop-filter: blur(12px) saturate(165%);
+    -webkit-backdrop-filter: blur(12px) saturate(165%);
+    border: 1px solid rgba(168, 85, 247, 0.48) !important;
+    color: #6b21a8 !important;
+    font-weight: 800 !important;
+    box-shadow: 0 2px 8px rgba(124, 58, 237, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
+    vertical-align: middle !important;
+  }
+
+  html[data-dd-theme="glass"] .dd-edited-el {
+    background: linear-gradient(145deg, rgba(250, 245, 255, 0.78), rgba(233, 213, 255, 0.58)) !important;
+    backdrop-filter: blur(12px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(165%) !important;
+    border: 1px solid rgba(168, 85, 247, 0.48) !important;
+    border-radius: 12px !important;
+    padding: 6px 12px !important;
+    color: #581c87 !important;
+    box-shadow: 0 4px 14px rgba(124, 58, 237, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  }
+
+  html[data-dd-theme="glass"] .teacher-link.dd-edited-el {
+    border-radius: 999px !important;
+    padding: 6px 16px !important;
+  }
+
+  html[data-dd-theme="glass"] .dd-edited-td {
+    background: linear-gradient(145deg, rgba(250, 245, 255, 0.72), rgba(233, 213, 255, 0.50)) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+    color: #581c87 !important;
+  }
+
+  html[data-dd-theme="glass"] .dd-edit-modal {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.88), rgba(239, 246, 255, 0.80));
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 20px;
+    box-shadow: 0 24px 56px rgba(15, 23, 42, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  }
+
+  html[data-dd-theme="glass"] .dd-edit-head {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.82), rgba(245, 243, 255, 0.72));
+    border-bottom: 1px solid rgba(147, 197, 253, 0.40);
+  }
+
+  html[data-dd-theme="glass"] .dd-edit-serial {
+    background: rgba(219, 234, 254, 0.80);
+    border: 1px solid rgba(147, 197, 253, 0.50);
+    color: #1e40af;
+  }
+
+  html[data-dd-theme="glass"] .dde-hint {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.75), rgba(245, 243, 255, 0.65));
+    border: 1px solid rgba(147, 197, 253, 0.38);
+    color: #334155;
+    border-radius: 10px;
+  }
+
+  html[data-dd-theme="glass"] .dde-side-card,
+  html[data-dd-theme="glass"] .dde-sub-top,
+  html[data-dd-theme="glass"] .dde-note-row,
+  html[data-dd-theme="glass"] .dde-panel,
+  html[data-dd-theme="glass"] .dde-remarks-bar,
+  html[data-dd-theme="glass"] .dde-item-tabs {
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(147, 197, 253, 0.38);
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  }
+
+  html[data-dd-theme="glass"] .dde-search-box {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.74), rgba(245, 243, 255, 0.62));
+    border: 1px solid rgba(147, 197, 253, 0.40);
+    border-radius: 11px;
+  }
+
+  html[data-dd-theme="glass"] .dde-tt td.selected-cell::after,
+  html[data-dd-theme="glass"] .dde-tt td.selected-cell.dde-cell-changed::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  html[data-dd-theme="glass"] .dde-tt td.dde-orig-cell::before {
+    content: '原' !important;
+    position: absolute !important;
+    top: 2px !important;
+    left: 3px !important;
+    background: linear-gradient(135deg, #f97316, #ea580c) !important;
+    color: #ffffff !important;
+    font-size: 9.5px !important;
+    font-weight: 900 !important;
+    line-height: 14px !important;
+    padding: 0 4px !important;
+    border-radius: 4px !important;
+    z-index: 5 !important;
+    pointer-events: none !important;
+    box-shadow: 0 1px 4px rgba(234, 88, 12, 0.35) !important;
+  }
+
+  html[data-dd-theme="glass"] .dde-tt td.selected-cell.dde-cell-changed {
+    background: linear-gradient(145deg, rgba(243, 232, 255, 0.96), rgba(221, 214, 254, 0.92)) !important;
+    border: 2px solid #7c3aed !important;
+    box-shadow: inset 0 0 0 1.5px #9333ea, 0 0 0 3px rgba(124, 58, 237, 0.24), 0 8px 18px rgba(124, 58, 237, 0.25) !important;
+  }
+
+  html[data-dd-theme="glass"] .dde-tt td.selected-cell.dde-cell-changed::before {
+    content: '修' !important;
+    position: absolute !important;
+    top: 2px !important;
+    left: 3px !important;
+    background: linear-gradient(135deg, #9333ea, #7c3aed) !important;
+    color: #ffffff !important;
+    font-size: 9.5px !important;
+    font-weight: 900 !important;
+    line-height: 14px !important;
+    padding: 0 4px !important;
+    border-radius: 4px !important;
+    z-index: 5 !important;
+    pointer-events: none !important;
+    box-shadow: 0 1px 4px rgba(109, 40, 217, 0.38) !important;
+  }
+
+  html[data-dd-theme="glass"] .dde-tt td.selected-cell.dde-cell-changed .course-name {
+    color: #4c1d95 !important;
+    font-weight: 900 !important;
+  }
+
+  html[data-dd-theme="glass"] .dde-tt td.selected-cell.dde-cell-changed .class-name {
+    background-color: #7c3aed !important;
+    border-color: #6d28d9 !important;
+    color: #ffffff !important;
+  }
+
+  html[data-dd-theme="glass"] .dde-tt td.mirror-cell.dde-mirror-changed {
+    background: linear-gradient(145deg, rgba(243, 232, 255, 0.88), rgba(221, 214, 254, 0.80)) !important;
+    border: 2px dashed #7c3aed !important;
+  }
+
+  html[data-dd-theme="glass"] .dde-diff-bar {
+    background: linear-gradient(135deg, rgba(250, 245, 255, 0.88), rgba(243, 232, 255, 0.78));
+    backdrop-filter: blur(12px);
+    border-top: 1.5px solid rgba(168, 85, 247, 0.48);
+  }
+
+  html[data-dd-theme="glass"] .dde-side-a {
+    background: linear-gradient(160deg, rgba(239, 246, 255, 0.68), rgba(255, 255, 255, 0.56));
+  }
+
+  html[data-dd-theme="glass"] .dde-side-b {
+    background: linear-gradient(160deg, rgba(245, 243, 255, 0.66), rgba(255, 255, 255, 0.56));
+    border-color: rgba(167, 139, 250, 0.36);
+  }
+
+  html[data-dd-theme="glass"] .dde-sub-table-wrap {
+    background: rgba(255, 255, 255, 0.56);
+    border: 1px solid rgba(147, 197, 253, 0.38);
+    border-radius: 12px;
+  }
+
+  html[data-dd-theme="glass"] .dde-sub-table th {
+    background: linear-gradient(180deg, rgba(224, 236, 252, 0.90), rgba(203, 219, 246, 0.78));
+    color: #1e3a8a;
+  }
+
+  html[data-dd-theme="glass"] .dd-edit-log-box {
+    background: rgba(241, 245, 249, 0.65);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(147, 197, 253, 0.36);
+  }
+
+  html[data-dd-theme="glass"] .dd-edit-foot {
+    background: linear-gradient(135deg, rgba(239, 246, 255, 0.78), rgba(245, 243, 255, 0.72));
+    border-top: 1px solid rgba(147, 197, 253, 0.38);
+  }
+
+  html[data-dd-theme="glass"] .dde-log-btn,
+  html[data-dd-theme="glass"] .dde-cancel {
+    background: rgba(255, 255, 255, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.38);
+    border-radius: 10px;
+    color: #334155;
+  }
+
+  html[data-dd-theme="glass"] .dde-log-btn:hover,
+  html[data-dd-theme="glass"] .dde-cancel:hover {
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(96, 165, 250, 0.55);
+  }
+
+  html[data-dd-theme="glass"] .dde-save:not(:disabled) {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.24);
+  }
+
+  /* ---- 模擬試算表 / 模擬寄件匣 ---- */
+  html[data-dd-theme="glass"] header {
+    background: rgba(5, 150, 105, 0.85);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  html[data-dd-theme="glass"] #grid,
+  html[data-dd-theme="glass"] .wrap:has(#grid) {
+    background: var(--dd-glass-bg-strong);
+    backdrop-filter: blur(14px);
+    border-radius: 14px;
+    border: 1px solid var(--dd-glass-border);
+  }
+
+  html[data-dd-theme="glass"] #list,
+  html[data-dd-theme="glass"] #meta {
+    background: var(--dd-glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-color: var(--dd-glass-line);
+  }
+
+  html[data-dd-theme="glass"] #list h1 {
+    background: rgba(225, 112, 85, 0.88);
+    backdrop-filter: blur(10px);
+  }
+
+  /* ---- 查詢系統頂部：個人週課表 (.dd-qtt-card) 磨砂玻璃風格 ---- */
+  html[data-dd-theme="glass"] .dd-qtt-card {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.78), rgba(239, 246, 255, 0.64));
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    border: 1px solid rgba(147, 197, 253, 0.42);
+    border-radius: 18px;
+    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  }
+
+  html[data-dd-theme="glass"] .dd-qtt-head {
+    border-bottom: 1px dashed rgba(147, 197, 253, 0.48);
+  }
+
+  html[data-dd-theme="glass"] .dd-qtt-range {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.36);
+    color: #1e293b;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  }
+
+  html[data-dd-theme="glass"] .dd-qtt-btn {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(148, 163, 184, 0.38);
+    border-radius: 10px;
+    color: #1e293b;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  }
+
+  html[data-dd-theme="glass"] .dd-qtt-btn:hover {
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgba(96, 165, 250, 0.65);
+    color: #1d4ed8;
+  }
+
+  html[data-dd-theme="glass"] .dd-qtt-btn-today {
+    background: linear-gradient(135deg, rgba(219, 234, 254, 0.88), rgba(191, 219, 254, 0.74));
+    border-color: rgba(96, 165, 250, 0.55);
+    color: #1d4ed8;
+  }
+
+  html[data-dd-theme="glass"] .dd-qtt-table td.dd-qtt-in {
+    background: linear-gradient(145deg, rgba(236, 253, 245, 0.94), rgba(209, 250, 229, 0.84)) !important;
+    border: 1.5px solid rgba(16, 185, 129, 0.72) !important;
+    box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.22), 0 4px 12px rgba(5, 150, 105, 0.12) !important;
+  }
+
+  html[data-dd-theme="glass"] .dd-qtt-table td.dd-qtt-out {
+    background: repeating-linear-gradient(45deg, rgba(255, 241, 242, 0.88), rgba(255, 241, 242, 0.88) 6px, rgba(255, 228, 230, 0.84) 6px, rgba(255, 228, 230, 0.84) 12px) !important;
+    border: 1.5px dashed rgba(244, 63, 94, 0.68) !important;
+  }
+
+  html[data-dd-theme="glass"] .dd-qtt-table td.dd-qtt-pend {
+    background: linear-gradient(145deg, rgba(255, 247, 237, 0.95), rgba(255, 237, 213, 0.86)) !important;
+    border: 2px solid #f97316 !important;
+    box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.28), 0 4px 14px rgba(234, 88, 12, 0.16) !important;
+  }
+
+  /* ---- GPU 效能最佳化：只保留頂層大面板／彈窗／浮動按鈕的 backdrop-filter，
+          移除表格內數十個 td/th/小徽章的巢狀重複高斯模糊，外觀完全相同但滑動與點選順暢度提升 10 倍 ---- */
+  html[data-dd-theme="glass"] th,
+  html[data-dd-theme="glass"] td,
+  html[data-dd-theme="glass"] .table-responsive,
+  html[data-dd-theme="glass"] .table-wrapper,
+  html[data-dd-theme="glass"] .serial-tag,
+  html[data-dd-theme="glass"] .dd-edited-card-badge,
+  html[data-dd-theme="glass"] .dd-card-edit-btn,
+  html[data-dd-theme="glass"] .dd-edited-el,
+  html[data-dd-theme="glass"] .dd-edited-td,
+  html[data-dd-theme="glass"] .submenu-item,
+  html[data-dd-theme="glass"] .search-bar,
+  html[data-dd-theme="glass"] .leave-row,
+  html[data-dd-theme="glass"] .control-panel,
+  html[data-dd-theme="glass"] .action-buttons-row,
+  html[data-dd-theme="glass"] .swap-container,
+  html[data-dd-theme="glass"] .dd-oneline,
+  html[data-dd-theme="glass"] .meta-info,
+  html[data-dd-theme="glass"] .dde-panel,
+  html[data-dd-theme="glass"] .dde-remarks-bar,
+  html[data-dd-theme="glass"] .dde-item-tabs,
+  html[data-dd-theme="glass"] .dd-qtt-btn {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* ---- 列印保護：確保列印通知單維持純白紙張高對比 ---- */
+@media print {
+  html[data-dd-theme="glass"] body {
+    background: #fff !important;
+    background-image: none !important;
+    color: #000 !important;
+  }
+  html[data-dd-theme="glass"] .container,
+  html[data-dd-theme="glass"] .card,
+  html[data-dd-theme="glass"] .panel {
+    background: #fff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: #ddd !important;
+  }
+}
+
+/* ---- 修正：班會藍 / 社團橘不可被通用 .tag 洗成灰色 ---- */
+html[data-dd-theme="glass"] .tag.wk-meet,
+html[data-dd-theme="glass"] .wk-tag.wk-meet,
+html[data-dd-theme="glass"] .wk-meet {
+  background: rgba(227, 240, 253, 0.92) !important;
+  color: #1f6fb8 !important;
+  border-color: #9cc7f0 !important;
+}
+html[data-dd-theme="glass"] .tag.wk-club,
+html[data-dd-theme="glass"] .wk-tag.wk-club,
+html[data-dd-theme="glass"] .wk-club {
+  background: rgba(253, 238, 221, 0.94) !important;
+  color: #c4610f !important;
+  border-color: #f3c08e !important;
+}
+
+/* ---- 修正：申請頁控制列維持一行，狀態訊息在下一整行 ---- */
+html[data-dd-theme="glass"] .dd-oneline {
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  align-items: stretch !important;
+  overflow: visible !important;
+}
+html[data-dd-theme="glass"] .dd-oneline > .dd-ol-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+@media (max-width: 1299px) {
+  html[data-dd-theme="glass"] .dd-oneline > .dd-ol-row { flex-wrap: wrap; }
+}
+html[data-dd-theme="glass"] .dd-oneline .dd-ol-title,
+html[data-dd-theme="glass"] .dd-oneline .input-group,
+html[data-dd-theme="glass"] .dd-oneline .date-group,
+html[data-dd-theme="glass"] .dd-oneline .dd-xweek {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+html[data-dd-theme="glass"] .dd-oneline .dd-ol-title.dd-ol-stack {
+  display: inline-flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  white-space: normal !important;
+  line-height: 1.2;
+  text-align: center;
+}
+html[data-dd-theme="glass"] .dd-oneline > .error,
+html[data-dd-theme="glass"] .dd-oneline > .dd-ol-full {
+  width: 100% !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  text-align: center;
+}
+html[data-dd-theme="glass"] .dd-oneline:has(#dd-fund-inline[style*="inline"]) > .dd-ol-row,
+html[data-dd-theme="glass"] .dd-oneline:has(#dd-fund-inline[style*="flex"]) > .dd-ol-row {
+  flex-wrap: wrap !important;
+  white-space: normal !important;
+}
+html[data-dd-theme="glass"] .dd-oneline input[type="date"],
+html[data-dd-theme="glass"] .dd-oneline input[type="text"] {
+  max-width: 10.5em;
+  box-sizing: border-box;
+}
+
+/* ---- 修正：查詢／總表篩選列在約 1000px 維持一行（統計屬性核取欄仍可換行） ---- */
+html[data-dd-theme="glass"] .search-bar:has(#dd-month-nav):not(:has(#dd-stats-attr)),
+html[data-dd-theme="glass"] .control-panel:has(#dd-month-nav):not(:has(#dd-stats-attr)) {
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+}
+@media (max-width: 900px) {
+  html[data-dd-theme="glass"] .search-bar:has(#dd-month-nav):not(:has(#dd-stats-attr)),
+  html[data-dd-theme="glass"] .control-panel:has(#dd-month-nav):not(:has(#dd-stats-attr)) {
+    flex-wrap: wrap !important;
+  }
+}
+
+/* ---- 修正：課表格子高度與經典版一致（66px），避免 pending 標記把列撐成 68 ---- */
+html[data-dd-theme="glass"] #container-A td:not(.period-col):not(.lunch-cell),
+html[data-dd-theme="glass"] #container-B td:not(.period-col):not(.lunch-cell),
+html[data-dd-theme="glass"] #schedule-container td:not(.period-col):not(.lunch-cell),
+html[data-dd-theme="glass"] .schedule-table td:not(.period-col):not(.lunch-cell) {
+  height: 66px !important;
+  max-height: 66px !important;
+  box-sizing: border-box !important;
+}
+html[data-dd-theme="glass"] #container-A td.lunch-cell,
+html[data-dd-theme="glass"] #container-B td.lunch-cell,
+html[data-dd-theme="glass"] .schedule-table td.lunch-cell {
+  height: 34px !important;
+  max-height: 34px !important;
+  box-sizing: border-box !important;
+}
+
+
+/* 系統開放時間：設定頁的日期時間選擇、教師未開放頁 */
+html[data-dd-theme="glass"] #open-card input[type="datetime-local"],
+html.dd-theme-glass #open-card input[type="datetime-local"] {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, .45);
+  background: rgba(255, 255, 255, .55);
+  backdrop-filter: blur(8px);
+}
+
+
+/* 即時時鐘（首頁／調課／代課／批量代課／查詢標題列） */
+html[data-dd-theme="glass"] #dd-clock,
+html.dd-theme-glass #dd-clock {
+  color: #334155;
+  background: rgba(255, 255, 255, .45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, .5);
+  border-radius: 999px;
+  padding: 3px 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+}
+html[data-dd-theme="glass"] .container > h1 + #dd-clock,
+html.dd-theme-glass .container > h1 + #dd-clock,
+html[data-dd-theme="glass"] .container > .app-version + #dd-clock,
+html.dd-theme-glass .container > .app-version + #dd-clock,
+html[data-dd-theme="glass"] .container > #dd-clock,
+html.dd-theme-glass .container > #dd-clock {
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+html[data-dd-theme="glass"] .app-version,
+html.dd-theme-glass .app-version,
+html[data-dd-theme="glass"] #app-version,
+html.dd-theme-glass #app-version {
+  color: #64748b;
+  opacity: 0.55;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+  /* 系統設定區塊標題（經典已在 admin-extra.css；玻璃維持同樣略大） */
+  html[data-dd-theme="glass"] .card > b {
+    font-size: 1.18em;
+    display: block;
+    line-height: 1.35;
+  }
+
+/* 封存管理列上按鈕：與經典同一高度／內距／圓角，顏色維持可分辨 */
+html[data-dd-theme="glass"] #swaps td button,
+html[data-dd-theme="glass"] #subs td button,
+html[data-dd-theme="glass"] #swaps .dd-card-edit-btn,
+html[data-dd-theme="glass"] #subs .dd-card-edit-btn,
+html.dd-theme-glass #swaps td button,
+html.dd-theme-glass #subs td button,
+html.dd-theme-glass #swaps .dd-card-edit-btn,
+html.dd-theme-glass #subs .dd-card-edit-btn {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 11px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-dd-theme="glass"] #swaps .dd-card-edit-btn,
+html[data-dd-theme="glass"] #subs .dd-card-edit-btn,
+html.dd-theme-glass #swaps .dd-card-edit-btn,
+html.dd-theme-glass #subs .dd-card-edit-btn {
+  background: linear-gradient(135deg, rgba(239, 246, 255, 0.92), rgba(224, 231, 255, 0.82)) !important;
+  border: 1px solid rgba(147, 197, 253, 0.65) !important;
+  color: #1e40af !important;
+}
+html[data-dd-theme="glass"] #swaps button.gray,
+html[data-dd-theme="glass"] #subs button.gray,
+html.dd-theme-glass #swaps button.gray,
+html.dd-theme-glass #subs button.gray {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border: 1px solid rgba(148, 163, 184, 0.45) !important;
+  color: #334155 !important;
+}
+html[data-dd-theme="glass"] #swaps table th,
+html[data-dd-theme="glass"] #swaps table td,
+html[data-dd-theme="glass"] #subs table th,
+html[data-dd-theme="glass"] #subs table td,
+html.dd-theme-glass #swaps table th,
+html.dd-theme-glass #swaps table td,
+html.dd-theme-glass #subs table th,
+html.dd-theme-glass #subs table td {
+  vertical-align: middle;
+}
+
+/* ===== F-48/F-49 glass variants ===== */
+html[data-dd-theme="glass"] .dd-audit-pill-pending {
+  background: rgba(251, 191, 36, 0.28); color: #92400e; border: 1px solid rgba(245, 158, 11, 0.55);
+  backdrop-filter: blur(8px);
+}
+html[data-dd-theme="glass"] .dd-audit-pill-pass {
+  background: rgba(16, 185, 129, 0.22); color: #065f46; border: 1px solid rgba(16, 185, 129, 0.5);
+  backdrop-filter: blur(8px);
+}
+html[data-dd-theme="glass"] .dd-audit-pill-reject {
+  background: rgba(239, 68, 68, 0.2); color: #991b1b; border: 1px solid rgba(239, 68, 68, 0.5);
+  backdrop-filter: blur(8px);
+}
+html[data-dd-theme="glass"] .btn.btn-audit-outline,
+html[data-dd-theme="glass"] .audit-decision-row .decision-btns .btn.btn-audit-outline.btn-reject,
+html[data-dd-theme="glass"] .audit-decision-row .decision-btns .btn.btn-audit-outline {
+  background: transparent !important; color: #b91c1c; border: 1px solid rgba(185, 28, 28, 0.7);
+  box-shadow: none !important;
+}
+html[data-dd-theme="glass"] .btn.btn-audit-outline.btn-pass,
+html[data-dd-theme="glass"] .audit-decision-row .decision-btns .btn.btn-audit-outline.btn-pass {
+  background: transparent !important; color: #047857; border: 1px solid rgba(4, 120, 87, 0.7);
+  box-shadow: none !important;
+}
+html[data-dd-theme="glass"] .btn.btn-audit-outline:hover {
+  background: rgba(185, 28, 28, 0.1) !important;
+}
+html[data-dd-theme="glass"] .btn.btn-audit-outline.btn-pass:hover {
+  background: rgba(4, 120, 87, 0.1) !important;
+}
+html[data-dd-theme="glass"] .dd-audit-reject-note {
+  color: #9f1c1c;
+}
+html[data-dd-theme="glass"] .btn-bulk-archive {
+  background: rgba(71, 85, 105, 0.88); border: 1px solid rgba(255,255,255,0.25); color: #fff;
+  box-shadow: 0 4px 12px rgba(71, 85, 105, 0.18);
+}
+html[data-dd-theme="glass"] .dd-bulk-bar {
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.16), 0 1px 0 rgba(255,255,255,0.7) inset;
+}
+html[data-dd-theme="glass"] .dd-bulk-btn {
+  background: rgba(255, 255, 255, 0.72); border-color: rgba(148, 163, 184, 0.45);
+  backdrop-filter: blur(8px);
+}
+html[data-dd-theme="glass"] .dd-bulk-btn:hover {
+  background: rgba(255, 255, 255, 0.9);
+}
+html[data-dd-theme="glass"] .dd-bulk-btn.dd-bulk-go {
+  background: #0f766e; color: #fff; border-color: rgba(255,255,255,0.28);
+  backdrop-filter: none;
+}
+html[data-dd-theme="glass"] .dd-bulk-btn.dd-bulk-go:hover { background: #115e59; }
+html[data-dd-theme="glass"] .dd-bulk-btn.dd-bulk-go:disabled {
+  background: rgba(148, 163, 184, 0.75); color: #f8fafc; border-color: transparent;
+}
+html[data-dd-theme="glass"] .dd-bulk-btn.dd-bulk-cancel {
+  background: rgba(255, 255, 255, 0.55);
+}
+html[data-dd-theme="glass"] .dd-bulk-count {
+  background: rgba(254, 243, 199, 0.9); border-color: rgba(245, 158, 11, 0.7);
+}
+html[data-dd-theme="glass"] .dd-bulk-sep { background: rgba(148, 163, 184, 0.45); }

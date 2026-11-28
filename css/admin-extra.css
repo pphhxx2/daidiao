@@ -1,0 +1,235 @@
+/* 大修新增的管理頁共用樣式 */
+body{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;background:#f4f6f9;color:#2c3e50;margin:0;padding:20px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:1.4em;margin:0 0 6px} .sub{color:#7f8c8d;margin-bottom:16px;font-size:.92em}
+.card{background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:16px 18px;margin-bottom:16px}
+.card>b{font-size:1.18em;display:block;line-height:1.35}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select,textarea{padding:7px 9px;border:1px solid #ccd3da;border-radius:6px;font:inherit}
+button{padding:7px 14px;border-radius:6px;border:1px solid #2980b9;background:#3498db;color:#fff;cursor:pointer;font:inherit}
+button.gray{background:#ecf0f1;color:#2c3e50;border-color:#ccd3da} button.red{background:#e74c3c;border-color:#c0392b} button.green{background:#27ae60;border-color:#1e8449}
+table{border-collapse:collapse;width:100%;font-size:.92em} th,td{border-bottom:1px solid #eef1f4;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f7f9fb;position:sticky;top:0}
+.tag{display:inline-flex;align-items:center;justify-content:center;padding:3px 10px;border-radius:999px;font-size:.82em;font-weight:bold;line-height:1.25;background:#eef2f7;border:1px solid transparent;white-space:nowrap}
+.tag.status-pass{background:#d5f5e3;color:#1e8449;border-color:#a9dfbf}
+.tag.status-fail{background:#fadbd8;color:#c0392b;border-color:#f5b7b1}
+.tag.status-wait{background:#fdebd0;color:#b9770e;border-color:#f8c471}
+.tag.status-cancel{background:#e5e8e8;color:#566573;border-color:#ccd1d1}
+.msg{white-space:pre-wrap;margin-top:8px} .ok{color:#1e8449} .err{color:#c0392b}
+.grid2{display:grid;grid-template-columns:170px 1fr;gap:6px 12px;align-items:center}
+.changed{background:#fff8e1}
+a.back{display:inline-block;margin-bottom:10px;color:#2980b9;text-decoration:none}
+
+/* 週次設定：班會藍、社團橘 */
+.wk-tag{font-weight:bold;border:1px solid transparent}
+.wk-meet{background:#e3f0fd;color:#1f6fb8;border-color:#9cc7f0}
+.wk-club{background:#fdeedd;color:#c4610f;border-color:#f3c08e}
+.wk-none{background:#eef2f7;color:#7f8c8d}
+select.wk-type[data-v="班會"]{background:#e3f0fd;color:#1f6fb8;font-weight:bold}
+select.wk-type[data-v="社團"]{background:#fdeedd;color:#c4610f;font-weight:bold}
+option.wk-o-班會{background:#e3f0fd;color:#1f6fb8} option.wk-o-社團{background:#fdeedd;color:#c4610f}
+.wk-gen{margin:8px 0;padding:8px 10px;background:#f6faf7;border:1px dashed #a9d8b8;border-radius:8px}
+.wk-gen .sub{margin-top:4px}
+button.wk-flip{padding:0 6px;font-size:.8em}
+tr.wk-editing td{background:#fffbe6}
+
+/* 段考日設定 */
+#exam-card table{max-width:640px}
+#exam-card td:last-child,#exam-card th:last-child{width:80px}
+
+/* 畫面風格切換 */
+.dd-theme-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.dd-theme-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+button.dd-theme-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:2px solid #dfe6e9;background:#f8fafc;color:#2c3e50;cursor:pointer;transition:all .18s}
+button.dd-theme-opt:hover{border-color:#93c5fd;background:#fff}
+button.dd-theme-opt.active{border-color:#2563eb;background:#eff6ff;box-shadow:0 4px 12px rgba(37,99,235,.12)}
+.dd-theme-preview{width:44px;height:34px;border-radius:8px;flex:0 0 auto;border:1px solid rgba(15,23,42,.12)}
+.dd-prev-classic{background:linear-gradient(135deg,#ffffff 55%,#3498db 55%)}
+.dd-prev-glass{background:radial-gradient(circle at 25% 25%,rgba(147,197,253,.8),transparent 65%),radial-gradient(circle at 80% 80%,rgba(196,181,253,.75),transparent 60%),linear-gradient(135deg,rgba(255,255,255,.85),rgba(232,240,254,.9));box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.dd-theme-meta{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.dd-theme-meta strong{font-size:1em}
+.dd-theme-meta small{font-size:.82em;color:#64748b}
+.dd-theme-badge{display:none;font-size:.75em;font-weight:bold;padding:2px 8px;border-radius:999px;background:#2563eb;color:#fff;white-space:nowrap}
+button.dd-theme-opt.active .dd-theme-badge{display:inline-block}
+html[data-dd-theme="glass"] button.dd-theme-opt{background:rgba(255,255,255,.55);border:1.5px solid rgba(148,163,184,.28);color:#1e293b}
+html[data-dd-theme="glass"] button.dd-theme-opt:hover{background:rgba(255,255,255,.82)}
+html[data-dd-theme="glass"] button.dd-theme-opt.active{background:rgba(239,246,255,.78);border-color:#2563eb}
+
+/* 封存管理：列上操作鈕統一為同一套緊湊樣式，儲存格垂直置中 */
+#swaps table th, #swaps table td,
+#subs table th, #subs table td {
+  vertical-align: middle;
+}
+#swaps td button,
+#subs td button,
+#swaps .dd-card-edit-btn,
+#subs .dd-card-edit-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  box-sizing: border-box !important;
+  padding: 0 11px !important;
+  margin: 0;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  font-family: inherit !important;
+  line-height: 1 !important;
+  border-radius: 6px !important;
+  white-space: nowrap;
+  gap: 4px;
+  vertical-align: middle !important;
+  box-shadow: none;
+  cursor: pointer;
+}
+#swaps td button + button,
+#subs td button + button { margin-left: 6px; }
+#swaps .dd-card-edit-btn,
+#subs .dd-card-edit-btn {
+  background: #eaf3fb;
+  color: #1e4e8c;
+  border: 1px solid #b8d4ee;
+}
+#swaps .dd-card-edit-btn:hover,
+#subs .dd-card-edit-btn:hover {
+  background: #d7ebfb;
+  border-color: #8ec0ea;
+}
+#swaps button.gray,
+#subs button.gray {
+  background: #f4f6f8;
+  color: #334155;
+  border: 1px solid #c5ced6;
+}
+#swaps button.gray:hover,
+#subs button.gray:hover {
+  background: #e8edf2;
+  border-color: #94a3b8;
+}
+
+/* ===== F-48/F-49 批量封存、審核狀態膠囊 ===== */
+.header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.btn-bulk-archive {
+  background-color: #5d6d7e; color: #fff; border: none; padding: 8px 14px;
+  border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.9em;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+  height: 36px; box-sizing: border-box;
+}
+.btn-bulk-archive:hover { background-color: #2c3e50; }
+
+.dd-audit-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box;
+  width: 5.6em; height: 28px; padding: 0 8px;
+  border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 1;
+  letter-spacing: 0.04em; flex: 0 0 auto; white-space: nowrap; vertical-align: middle;
+}
+.dd-audit-pill-pending { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+.dd-audit-pill-pass { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+.dd-audit-pill-reject { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+
+.dd-audit-status-wrap {
+  display: flex; flex-direction: row; align-items: center; justify-content: center;
+  min-height: 28px;
+}
+.dd-audit-reject-note {
+  font-size: 12px; font-weight: 600; color: #991b1b; line-height: 1.3;
+  text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0; flex: 1 1 auto; align-self: center;
+}
+.action-buttons-row:has(.dd-audit-reject-note) {
+  flex-wrap: nowrap; align-items: center; justify-content: flex-start;
+}
+.action-buttons-row .dd-audit-reject-note + .btn,
+.action-buttons-row .dd-audit-reject-note { margin-right: 0; }
+
+.audit-decision-row { align-items: center; }
+.audit-decision-row .decision-btns { display: flex; align-items: center; gap: 8px; }
+.audit-decision-row .decision-btns .btn-pass,
+.audit-decision-row .decision-btns .btn-reject {
+  width: 5.6em; height: 28px; padding: 0; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; line-height: 1; font-size: 13px; opacity: 1;
+  transform: none;
+}
+.audit-decision-row .decision-btns .btn-pass:hover,
+.audit-decision-row .decision-btns .btn-reject:hover {
+  transform: none; opacity: 1;
+}
+.btn.btn-audit-outline,
+.audit-decision-row .decision-btns .btn.btn-audit-outline {
+  width: auto; min-width: 5.2em; height: 24px; padding: 0 10px;
+  background: transparent !important; box-shadow: none !important;
+  font-size: 12px; font-weight: 600; opacity: 1 !important;
+  color: #c0392b; border: 1px solid #c0392b;
+}
+.btn.btn-audit-outline.btn-pass,
+.audit-decision-row .decision-btns .btn.btn-audit-outline.btn-pass {
+  color: #1e8449; border: 1px solid #1e8449; background: transparent !important;
+}
+.btn.btn-audit-outline:hover,
+.audit-decision-row .decision-btns .btn.btn-audit-outline:hover {
+  background: rgba(192, 57, 43, 0.08) !important; transform: none; opacity: 1;
+}
+.btn.btn-audit-outline.btn-pass:hover,
+.audit-decision-row .decision-btns .btn.btn-audit-outline.btn-pass:hover {
+  background: rgba(30, 132, 73, 0.08) !important;
+}
+
+
+/* 批量封存模式：置中浮動列，避開左下單機版、右下浮動鈕；批量時隱藏底部「封存管理」 */
+body.dd-bulk-mode { padding-bottom: 120px; }
+.dd-bulk-bar {
+  position: fixed; left: 50%; bottom: 16px; z-index: 10050;
+  transform: translateX(-50%);
+  display: none; flex-wrap: nowrap; align-items: center; justify-content: center;
+  gap: 10px 12px;
+  width: max-content; max-width: min(1000px, calc(100vw - 220px));
+  min-height: 68px; box-sizing: border-box;
+  padding: 12px 22px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  background: #fff; border: 1px solid #dbe1e8; border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16), 0 1px 0 rgba(255,255,255,0.8) inset;
+  font-family: 'Noto Sans TC', sans-serif; font-size: 15px;
+}
+body.dd-bulk-mode .dd-bulk-bar:not([hidden]) { display: flex; }
+body.dd-bulk-mode .btn-bulk-archive { visibility: hidden; }
+body.dd-bulk-mode #dd-admin-links { display: none !important; }
+.dd-bulk-btn {
+  border: 1px solid #94a3b8; background: #f1f5f9; color: #1e293b;
+  border-radius: 12px; padding: 0 16px; font-weight: 700; cursor: pointer;
+  font-size: 15px; line-height: 1; height: 42px;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-sizing: border-box; flex: 0 0 auto; white-space: nowrap;
+}
+.dd-bulk-btn:hover { background: #e2e8f0; }
+.dd-bulk-btn.dd-bulk-go {
+  background: #0f766e; color: #fff; border-color: #0f766e;
+  font-weight: 800; min-width: 7.5em;
+}
+.dd-bulk-btn.dd-bulk-go:hover { background: #115e59; border-color: #115e59; }
+.dd-bulk-btn.dd-bulk-go:disabled { background: #94a3b8; color: #f8fafc; border-color: #94a3b8; cursor: not-allowed; }
+.dd-bulk-btn.dd-bulk-cancel { background: #fff; color: #334155; border-color: #94a3b8; }
+.dd-bulk-btn.dd-bulk-cancel:hover { background: #f8fafc; }
+.dd-bulk-sep { width: 1px; height: 28px; background: #cbd5e1; margin: 0 4px; flex: 0 0 auto; }
+.dd-bulk-label { font-weight: 700; color: #64748b; font-size: 13px; }
+.dd-bulk-include { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #334155; cursor: pointer; }
+.dd-bulk-count {
+  font-weight: 800; color: #92400e; font-size: 15px; line-height: 1;
+  background: #fef3c7; border: 1px solid #f59e0b; border-radius: 999px;
+  padding: 0 14px; height: 42px; display: inline-flex; align-items: center;
+  justify-content: center; box-sizing: border-box; flex: 0 0 auto; white-space: nowrap;
+}
+.dd-bulk-pick {
+  display: none; align-items: center; gap: 4px; margin-right: 8px;
+  font-weight: 700; color: #334155; cursor: pointer; user-select: none;
+}
+body.dd-bulk-mode .dd-bulk-pick { display: inline-flex; }
+.dd-bulk-pick input { width: 18px; height: 18px; margin: 0; accent-color: #5d6d7e; cursor: pointer; }
+.dd-bulk-pick-txt { font-size: 13px; }
+body.dd-bulk-mode .card.dd-bulk-dim { opacity: 0.42; filter: grayscale(0.2); }
+body.dd-bulk-mode .card.dd-bulk-dim .audit-action-row { pointer-events: none; }
+body.dd-bulk-mode .card.dd-bulk-ready { box-shadow: 0 0 0 1px rgba(93, 109, 126, 0.25); }
+body.dd-bulk-mode .card.dd-bulk-ready:has(.dd-bulk-cb:checked) {
+  box-shadow: 0 0 0 2px #5d6d7e;
+}
