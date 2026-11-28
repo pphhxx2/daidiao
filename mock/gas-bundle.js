@@ -1266,6 +1266,9 @@ function processOnEdit(e) {
 //   * 舊表 ID 存在 系統設定「舊表試算表ID」（可在後台改；沒有這列時才讀 Script Property LEGACY_SHEET_ID）。
 //   * 一律依「標題」找欄位（normalizeHeaders_ + FIELD_ALIASES_），舊表的重複標題（寄/申請人、教師、班級/屬性）不用先改。
 //   整表覆寫：教師課表、教師email、調課申請、代課申請、調課紀錄、代課紀錄
+//     教師課表「代碼」（人員代碼）：依教師姓名（tname／「教師」欄，空白正規化）保留新表已填的值；
+//       新表沒有該人或代碼空白則用舊表；同名多列取第一個非空代碼，並記入結果 codeDuplicates。
+//     教師email「畫面風格」：依 email 保留新表原值（舊表沒有此欄）。
 //   逐項合併：系統設定（保留新表的「代調課系統網址」「代調課系統後台」「舊表試算表ID」「同步保留帳號」）
 //   不動：週次設定、段考日、修改紀錄（只在修改紀錄加一列同步摘要）
 //   只修新表的資料（舊表原樣）：
@@ -1518,6 +1521,8 @@ function syncFromLegacy_(opts, ctx) {
     if (k && keepSet[k] && !legacyMails[k]) { matrices[EMAIL_SHEET_NAME].push(r.raw.slice(0, Math.max(emailT.headers.length, 1))); legacyMails[k] = true; kept.push(legacyText_(r.raw[nc]) + ' <' + k + '>'); }
   });
   const themePreserved = legacyPreserveTheme_(emailT, matrices[EMAIL_SHEET_NAME]);
+  const codeKeep = legacyPreserveCodes_(dst[SHEET_NAME], matrices[SHEET_NAME]);
+  const codePreserved = codeKeep.preserved, codeDuplicates = codeKeep.duplicates;
 
   // 5) 寫入新表
   const tables = LEGACY_SYNC_TABLES_.map(n => {
@@ -1536,17 +1541,22 @@ function syncFromLegacy_(opts, ctx) {
   if (Array.isArray(opts.keepAccounts)) cfgSetList_('syncKeep', opts.keepAccounts.map(legacyText_).filter(Boolean));
 
   const rowsFixed = Object.keys(fixedRows).length;
-  const summary = tables.map(t => t.name + ' ' + t.written).join('、') + '；系統設定 更新' + config.updated + '／新增' + config.added + '；修正 ' + rowsFixed + ' 列';
+  const summary = tables.map(t => t.name + ' ' + t.written).join('、') + '；系統設定 更新' + config.updated + '／新增' + config.added + '；修正 ' + rowsFixed + ' 列' + '；保留人員代碼 ' + codePreserved + '、畫面風格 ' + themePreserved;
   logEdits_([{ sheet: LEGACY_SYNC_LOG_SHEET_, serial: '', field: '同步', oldVal: '', newVal: summary, note: '舊表 ' + legacyId }], ctx || { name: '', email: '' });
   const t1 = new Date();
   return {
     legacyId, legacyName: (typeof src.getName === 'function' ? src.getName() : ''), startedAt: Utilities.formatDate(t0, 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss'),
     finishedAt: Utilities.formatDate(t1, 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss'), durationMs: t1.getTime() - t0.getTime(),
-    tables, config, kept, themePreserved, fixes: { rowsFixed, cancelled: fixes.cancelled, serialRenamed: fixes.serialRenamed, errorCells: fixes.errorCells },
+    tables, config, kept, themePreserved, codePreserved, codeDuplicates, fixes: { rowsFixed, cancelled: fixes.cancelled, serialRenamed: fixes.serialRenamed, errorCells: fixes.errorCells },
     warnings, summary
   };
 }
 
+
+/** 教師姓名比對用：去掉首尾空白與換行，中間連續空白（含全形空白）收成單一半形空白。 */
+function legacyNormName_(v) {
+  return legacyText_(v).replace(/\s+/g, ' ');
+}
 
 /** 畫面風格是新表「教師email」才有的欄：舊表沒有此欄，同步時依 email 把新表原值抄回對應列（含保留帳號）。 */
 function legacyPreserveTheme_(emailT, matrix) {
@@ -1567,6 +1577,29 @@ function legacyPreserveTheme_(emailT, matrix) {
     n++;
   });
   return n;
+}
+
+/** 教師課表「代碼」：依教師姓名（空白正規化）保留新表已填的人員代碼；新表沒有該人或代碼空白則沿用舊表。同名多列取第一個非空代碼，並把該姓名記入 duplicates。 */
+function legacyPreserveCodes_(tt, matrix) {
+  const cc = tt.col('code'), nc = tt.col('tname');
+  if (cc < 0 || nc < 0) return { preserved: 0, duplicates: [] };
+  const prev = {}, seen = {}, duplicates = [];
+  tt.rows().forEach(r => {
+    const name = legacyNormName_(r.raw[nc]);
+    if (!name) return;
+    if (seen[name]) { if (duplicates.indexOf(name) < 0) duplicates.push(name); }
+    else seen[name] = true;
+    if (!(name in prev) && !legacyBlank_(r.raw[cc])) prev[name] = r.raw[cc];
+  });
+  let preserved = 0;
+  matrix.forEach(row => {
+    while (row.length <= cc) row.push('');
+    const name = legacyNormName_(row[nc]);
+    if (!name || !(name in prev)) return;
+    row[cc] = prev[name];
+    preserved++;
+  });
+  return { preserved: preserved, duplicates: duplicates };
 }
 
 /** GAS 編輯器手動執行（第一次建置、新表還沒有管理員時用）；有 LockService，沒有任何觸發器 */
