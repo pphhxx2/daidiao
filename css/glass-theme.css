@@ -1306,6 +1306,39 @@
     border: 1px solid rgba(255, 255, 255, 0.45);
   }
 
+  /* 提示吐司：兩種風格都套用位置與寬度（正式版先前只在單機工具列 CSS 才有 position:fixed，導致變成頁面中間的全寬色條） */
+  #sa-toasts {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    max-width: min(520px, calc(100vw - 32px));
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  #sa-toasts div {
+    background: #0984e3;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+    font: 14px/1.45 "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    text-align: center;
+    pointer-events: auto;
+  }
+  #sa-toasts div.mail { background: #e17055; }
+  #sa-toasts a { color: #fff; text-decoration: underline; margin-left: 6px; }
+  @media print { #sa-toasts { display: none !important; } }
+
   html[data-dd-theme="glass"] #sa-toasts div {
     background: rgba(37, 99, 235, 0.84);
     backdrop-filter: blur(14px) saturate(165%);
