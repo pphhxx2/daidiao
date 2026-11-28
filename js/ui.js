@@ -456,22 +456,6 @@
   function dayIndex(v) { const d = parseYmd(v); if (!d) return -1; const k = d.getDay(); return k >= 1 && k <= 5 ? k - 1 : -1; }
   const rendered = {};   // side → { name, week, data }：最後畫在畫面上的課表
   /** 頁面每次畫完課表後呼叫：記下這份資料屬於哪位老師、哪一週；並依目前的選取重新加上選取框（selected-cell）與另一側的對應框（mirror-cell） */
-  function examBannerParent_(side) {
-    const dateEl = document.getElementById('date-' + side);
-    return (dateEl && (dateEl.closest('.date-group') || dateEl.parentElement)) || document.getElementById('container-' + side) || document.getElementById('panel-' + side);
-  }
-  function setExamBanner(side, info) {
-    const host = examBannerParent_(side); if (!host) return;
-    let el = document.getElementById('dd-exam-banner-' + side);
-    if (!info) { if (el) el.remove(); return; }
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'dd-exam-banner-' + side;
-      el.className = 'dd-exam-banner';
-      host.insertAdjacentElement('afterend', el);
-    }
-    el.textContent = info.name ? '段考日不可代課/調課（' + info.name + '）' : '段考日不可代課/調課';
-  }
   function markExamHeaders(side, data, dateVal) {
     const root = document.getElementById('container-' + side) || document.getElementById('panel-' + side);
     if (!root) return;
@@ -494,8 +478,6 @@
     restoreMarks(pairs);
     refreshNeedDate();
     markExamHeaders(side, data, dateVal);
-    const info = (window.DaidiaoLogic && DaidiaoLogic.examDayInfo) ? DaidiaoLogic.examDayInfo(dateVal) : null;
-    setExamBanner(side, info);
   }
   /** 教師框的名字；若空白則用目前畫面上的課表／登入者，並寫回輸入框（換日期才重畫得了、點課才記得到人） */
   function teacherName(side) {
@@ -1689,7 +1671,6 @@
   .dd-nosub{background:repeating-linear-gradient(45deg,#f4f4f4,#f4f4f4 6px,#ececec 6px,#ececec 12px)!important;color:#999!important}.dd-nosub-tag{font-size:11px;color:#b03a2e;margin-top:2px}
   .dd-nosub.dd-exam{background:repeating-linear-gradient(45deg,#fdecea,#fdecea 6px,#f5d0cc 6px,#f5d0cc 12px)!important;color:#7b241c!important}
   .dd-nosub-tag.dd-exam-tag{color:#922b21;font-weight:bold}
-  .dd-exam-banner{background:#fdecea;color:#922b21;border:1px solid #e6b0aa;border-radius:6px;padding:6px 10px;margin:6px 0;font-weight:bold;text-align:center}
   th.dd-exam-col{background:#fdecea!important;color:#922b21}
   .dd-exam-th{font-size:11px;color:#922b21;font-weight:bold;line-height:1.2}
   .dd-mark-in{background:#e8f5e9;color:#1e7e34}.dd-mark-out{background:#fdecea;color:#b03a2e}.dd-mark-club{background:#eef2ff;color:#3949ab}
