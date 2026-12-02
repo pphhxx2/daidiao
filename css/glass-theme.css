@@ -2125,3 +2125,38 @@ html[data-dd-theme="glass"] .dd-bulk-count {
   background: rgba(254, 243, 199, 0.9); border-color: rgba(245, 158, 11, 0.7);
 }
 html[data-dd-theme="glass"] .dd-bulk-sep { background: rgba(148, 163, 184, 0.45); }
+
+
+  /* 代課費統計：已登錄列文字改灰（玻璃風格） */
+  html[data-dd-theme="glass"] #dd-paid-filter {
+    color: #334155;
+  }
+  html[data-dd-theme="glass"] #dd-paid-filter label { color: #334155; }
+  html[data-dd-theme="glass"] #result-area table tbody tr.dd-paid-marked td,
+  html[data-dd-theme="glass"] #result-area table tbody tr.dd-paid-marked td.money-cell,
+  html[data-dd-theme="glass"] #result-area table tbody tr.dd-paid-marked td.leave-cell,
+  html[data-dd-theme="glass"] #result-area table tbody tr.dd-paid-marked td.serial-cell,
+  html[data-dd-theme="glass"] #result-area table tbody tr.dd-paid-marked td.note-wrap {
+    color: #64748b !important;
+  }
+  html[data-dd-theme="glass"] #result-area table tbody tr.dd-paid-marked td .dd-st-badge,
+  html[data-dd-theme="glass"] #result-area table tbody tr.dd-paid-marked td span {
+    color: #64748b !important;
+    background: rgba(148, 163, 184, 0.28) !important;
+  }
+  html[data-dd-theme="glass"] #result-area table tbody tr.dd-paid-marked:hover {
+    background-color: rgba(148, 163, 184, 0.16) !important;
+  }
+
+
+  /* 代課費統計：科目欄收窄並允許換行 */
+  html[data-dd-theme="glass"] #result-area th.dd-course-col,
+  html[data-dd-theme="glass"] #result-area td.dd-course-cell {
+    white-space: normal !important;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    max-width: 8.5em;
+    width: 8.5em;
+    min-width: 5em;
+    line-height: 1.35;
+  }
