@@ -45,6 +45,8 @@
         flex-direction: column;
         align-items: center;
         min-height: 100vh;
+        box-sizing: border-box;
+        overflow-x: hidden;
       }
 
       .container {
@@ -54,6 +56,7 @@
         padding: 30px;
         border-radius: 12px;
         box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        box-sizing: border-box;
       }
 
       /* 標題區 */
@@ -118,9 +121,11 @@
       
       /* 表格樣式 - 修改為單列呈現 */
       .table-wrapper {
-        overflow-x: auto; /* 允許橫向捲動 */
+        overflow-x: auto; /* 極窄時仍可捲，1024 以上以不溢出為準 */
         border: 1px solid #eee;
         border-radius: 5px;
+        box-sizing: border-box;
+        max-width: 100%;
       }
       
       table {
@@ -128,11 +133,10 @@
         border-collapse: collapse;
         margin-top: 0;
         background-color: white;
-        min-width: 1120px; /* 容納狀態欄不擠壓 */
       }
 
       th, td {
-        padding: 10px 8px;
+        padding: 8px 4px;
         text-align: left;
         border-bottom: 1px solid #eee;
         white-space: nowrap; 
@@ -146,9 +150,21 @@
       .note-wrap {
         white-space: normal !important; /* 允許換行 */
         word-break: break-all;          /* 遇到長英文或網址也強制斷行 */
-        min-width: 120px;               /* 設定最小寬度，避免被擠得太窄 */
-        max-width: 240px;               /* 設定最大寬度，超過就換行 */
+        min-width: 72px;                /* 窄螢幕可再縮，長備註改換行 */
+        max-width: 180px;               /* 設定最大寬度，超過就換行 */
         line-height: 1.4;
+      }
+
+      /* 科目欄收窄，長科目名稱改換行，避免把整表撐寬 */
+      th.dd-course-col, td.dd-course-cell {
+        white-space: normal !important;
+        word-break: break-word;
+        overflow-wrap: break-word;
+        max-width: 8.5em;
+        width: 8.5em;
+        min-width: 5em;
+        line-height: 1.35;
+        vertical-align: middle;
       }
 
       th {
@@ -208,6 +224,36 @@
         margin-bottom: 10px;
       }
       @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+      /* 已登錄：勾選列文字改灰（仍可讀），表示不用再關注 */
+      #dd-paid-filter { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; white-space: nowrap; font-size: 0.95em; }
+      #dd-paid-filter label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; margin: 0; font-weight: normal; color: #333; }
+      table tbody tr.dd-paid-marked td,
+      table tbody tr.dd-paid-marked td.money-cell,
+      table tbody tr.dd-paid-marked td.leave-cell,
+      table tbody tr.dd-paid-marked td.serial-cell,
+      table tbody tr.dd-paid-marked td.note-wrap {
+        color: #6b7280 !important;
+      }
+      table tbody tr.dd-paid-marked td .dd-st-badge,
+      table tbody tr.dd-paid-marked td span {
+        color: #6b7280 !important;
+        background: #e5e7eb !important;
+      }
+      table tbody tr.dd-paid-marked:hover {
+        background-color: #eef0f2;
+      }
+      .dd-paid-ck { width: 16px; height: 16px; cursor: pointer; vertical-align: middle; }
+      .dd-paid-col { text-align: center; width: 56px; }
+      @media print {
+        tr.dd-paid-marked td { color: #555 !important; }
+      }
+      /* 1024／1280：減少外圍留白，讓單行列不必橫向捲動 */
+      @media (max-width: 1280px) {
+        body { padding: 14px 10px; }
+        .container { padding: 18px 10px; }
+        th, td { padding: 7px 3px; font-size: 0.88em; }
+      }
     </style>
   </head>
   <body>
@@ -239,6 +285,12 @@
           <label><input type="checkbox" value="實支"> 實支</label>
           <label><input type="checkbox" value="基鐘"> 基鐘(公派代)</label>
         </div>
+        <div id="dd-paid-filter" class="dd-paid-filter">
+          <span>已登錄：</span>
+          <label><input type="radio" name="dd-paid-filter" value="all" checked> 全部</label>
+          <label><input type="radio" name="dd-paid-filter" value="unmarked"> 未登錄</label>
+          <label><input type="radio" name="dd-paid-filter" value="marked"> 已登錄</label>
+        </div>
       </div>
 
       <div id="result-area">
@@ -265,6 +317,11 @@
         if (attrBox && !attrBox.dataset.bound) {
           attrBox.dataset.bound = '1';
           attrBox.addEventListener('change', () => { if (currentData && currentData.length) renderTable(); });
+        }
+        const paidBox = document.getElementById('dd-paid-filter');
+        if (paidBox && !paidBox.dataset.bound) {
+          paidBox.dataset.bound = '1';
+          paidBox.addEventListener('change', () => { if (currentData && currentData.length) renderTable(); });
         }
 
         google.script.run
@@ -384,11 +441,38 @@
         for (const k of ['兼課', '輔導', '實支']) { if (a === k || a.includes(k)) return k; }
         return '基鐘';   // 課程屬性不是兼課／輔導／實支 → 基鐘（公費派代）
       }
-      function visibleStatsList_() {
+      function paidFilterValue_() {
+        const el = document.querySelector('#dd-paid-filter input:checked');
+        return (el && el.value) || 'all';
+      }
+      function attrFilteredList_() {
         const checked = [...document.querySelectorAll('#dd-stats-attr input:checked')].map(i => i.value);
         const src = currentData || [];
-        const rows = checked.length ? src.filter(it => checked.includes(statsAttrBucket_(it))) : src.slice();
+        return checked.length ? src.filter(it => checked.includes(statsAttrBucket_(it))) : src.slice();
+      }
+      function visibleStatsList_() {
+        const paid = paidFilterValue_();
+        let rows = attrFilteredList_();
+        if (paid === 'marked') rows = rows.filter(it => !!it.paidMark);
+        if (paid === 'unmarked') rows = rows.filter(it => !it.paidMark);
         return rows.map((item, i) => Object.assign({}, item, { displayId: i + 1 }));
+      }
+      function togglePaidMark(el) {
+        const serial = el.getAttribute('data-serial');
+        const want = !!el.checked;
+        el.disabled = true;
+        const done = (ok, err) => {
+          if (!ok) {
+            el.checked = !want;
+            el.disabled = false;
+            alert('儲存已登錄標記失敗：' + ((err && err.message) || err || '未知錯誤'));
+            return;
+          }
+          const row = (currentData || []).find(x => x.serial === serial);
+          if (row) row.paidMark = want;
+          renderTable();
+        };
+        google.script.run.withSuccessHandler(() => done(true)).withFailureHandler(e => done(false, e)).setSubPaidMark(serial, want);
       }
       function renderTable() {
         const container = document.getElementById('result-area');
@@ -399,15 +483,22 @@
           return sortState.asc ? '▲' : '▼';
         };
 
+        const attrList = attrFilteredList_();
+        const markedN = attrList.filter(x => !!x.paidMark).length;
+        const unmarkedN = attrList.length - markedN;
         let html = `
           <div style="margin-bottom:10px; font-weight:bold; color:#555;">
               查詢結果：共 ${list.length} 筆資料　｜　公費合計 $${list.reduce((a, x) => a + x.amount, 0)}
+              ｜　已登錄 ${markedN}　未登錄 ${unmarkedN}
               <span style="font-weight:normal;color:#888;font-size:.9em">　標示：公費派代 ${list.filter(x => x.fundType === '公費派代').length} 節、學校移撥 ${list.filter(x => x.fundType === '學校移撥').length} 節</span>
           </div>
           <div class="table-wrapper">
             <table>
               <thead>
                 <tr>
+                  <th class="dd-paid-col" onclick="doSort('paidMark')" style="cursor:pointer;">
+                    已登錄 ${getArrow('paidMark')}
+                  </th>
                   <th width="4%" onclick="doSort('originalIndex')" style="cursor:pointer;">
                     序號 ${getArrow('originalIndex')}
                   </th>
@@ -427,7 +518,7 @@
                   <th width="7%">原授課</th>
                   <th width="7%">代課教師</th>
                   <th width="5%">班級</th>
-                  <th width="8%">科目</th>
+                  <th class="dd-course-col">科目</th>
                   <th width="7%" onclick="doSort('attr')" style="cursor:pointer;">
                     屬性 ${getArrow('attr')}
                   </th>
@@ -451,8 +542,10 @@
           const stCls = item.archived ? 'dd-st-arch' : (item.statusText === '審核通過' ? 'dd-st-pass' : 'dd-st-wait');
           const stTip = item.archived ? '已審核通過並封存' : '已審核通過（尚未封存）';
 
+          const paidCls = item.paidMark ? ' class="dd-paid-marked"' : '';
           html += `
-            <tr>
+            <tr${paidCls}>
+              <td class="dd-paid-col"><input type="checkbox" class="dd-paid-ck" data-serial="${item.serial}" ${item.paidMark ? 'checked' : ''} onchange="togglePaidMark(this)" title="已記入帳冊"></td>
               <td>${item.displayId}</td>
               <td style="color:#888; font-size:0.85em;">${item.archiveDate || ''}</td>
               <td class="serial-cell">${item.serial}</td>
@@ -462,7 +555,7 @@
               <td style="color:#7f8c8d;">${item.origTeacher}</td>
               <td style="font-weight:bold; color:#2c3e50;">${item.subTeacher}</td>
               <td>${item.className}</td>
-              <td>${item.course}</td>
+              <td class="dd-course-cell">${item.course}</td>
               <td>${attrHtml}${item.fundType ? `<div style="font-size:.8em;color:#7f8c8d">${item.fundType}</div>` : ''}</td>
               <td class="leave-cell">${item.leaveType || ''}</td>
               

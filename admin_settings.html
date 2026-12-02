@@ -188,6 +188,7 @@ function renderSync(r) {
     li.push(s);
   }
   if (typeof r.themePreserved === 'number') li.push('教師email 保留畫面風格 ' + r.themePreserved + ' 筆');
+  if (typeof r.paidMarkPreserved === 'number') li.push('代課申請／紀錄保留已登錄 ' + r.paidMarkPreserved + ' 筆');
   (r.warnings || []).forEach(w => li.push('⚠ ' + esc(w)));
   $('sync-result').innerHTML = `<div class="sync-done" style="margin-top:10px"><b>✅ 同步完成</b>（${esc(r.finishedAt)}，耗時 ${Math.round((r.durationMs || 0) / 100) / 10} 秒）
     <table style="margin-top:6px"><tr><th>工作表</th><th>舊表筆數</th><th>寫入新表</th><th>覆蓋前新表</th><th>備註</th></tr>${rows}</table>
