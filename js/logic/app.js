@@ -1000,11 +1000,26 @@
         const amount = payForPeriod_(r.d('period'));   // [需求#8]
         summary['公費'].count++; summary['公費'].amount += amount; labels[fund] = (labels[fund] || 0) + 1;
         list.push({ serial: r.d('serial'), archiveDate: r.d('archiveTime'), date: ymd_(d).replace(/-/g, '/'), sortDate: d.getTime(), period: r.d('period'), className: r.d('cls'),
-          course: r.d('course'), attr: r.d('attr'), origTeacher: r.d('orig'), subTeacher: r.d('sub'), amount, fundType: fund, leaveType: r.d('leaveType'), note: r.d('note'), source: n, status: S(r.d('status')), archived: n === SUB_REC });
+          course: r.d('course'), attr: r.d('attr'), origTeacher: r.d('orig'), subTeacher: r.d('sub'), amount, fundType: fund, leaveType: r.d('leaveType'), note: r.d('note'), source: n, status: S(r.d('status')), archived: n === SUB_REC, paidMark: t.has('paidMark') && isTrue_(r.v('paidMark')) });
       });
     });
     list.sort((a, b) => { const ta = a.archiveDate ? new Date(a.archiveDate).getTime() : 0, tb = b.archiveDate ? new Date(b.archiveDate).getTime() : 0; return ta !== tb ? tb - ta : b.serial.localeCompare(a.serial); });
     return { success: true, data: list, summary, labels, rates: payRates_() };
+  };
+  L.setSubPaidMark = async function (serial, flag) {
+    const s = S(serial);
+    if (!s) throw new Error('缺少流水號');
+    const on = !!flag && flag !== 'false' && flag !== 0 && flag !== '0';
+    await Store.load([SUB_APP, SUB_REC], { force: true });
+    let table = '';
+    for (const n of [SUB_REC, SUB_APP]) {
+      const t = openTable_(n);
+      if (t && t.findBySerial(s)) { table = n; break; }
+    }
+    if (!table) throw new Error('找不到代課單號：' + s);
+    if (!openTable_(table).has('paidMark')) throw new Error('找不到欄位標題：已登錄');
+    await Store.commit([{ op: 'setSubPaidMark', table, serial: s, flag: on }]);
+    return { success: true, serial: s, flag: on, table, message: on ? '已標記為已登錄' : '已取消已登錄標記' };
   };
   L.getAdminQueryRecords = async function (p) {
     await Store.load([SUB_APP, SUB_REC, SWAP_APP, SWAP_REC, '系統設定']);
@@ -1041,14 +1056,14 @@
   // =====================================================================
   // [需求#1] 管理員直接修改申請單（含修改紀錄）
   // =====================================================================
-  const EDIT_LOCKED_ = ['serial', 'applyTime'];
+  const EDIT_LOCKED_ = ['serial', 'applyTime', 'paidMark'];
   L.getEditableRecord = async function (serial) {
     await Store.load([SWAP_APP, SUB_APP, SWAP_REC, SUB_REC], { force: true });
     for (const n of [SWAP_APP, SUB_APP, SWAP_REC, SUB_REC]) {
       const t = openTable_(n); if (!t) continue;
       const r = t.findBySerial(serial); if (!r) continue;
       const locked = EDIT_LOCKED_.map(k => t.col(k)).filter(c => c >= 0);
-      return { table: n, serial: r.d('serial'), fields: t.headers.map((h, i) => ({ header: h, value: r.disp[i], locked: !h || locked.includes(i), isBool: r.raw[i] === true || r.raw[i] === false })).filter(f => f.header) };
+      return { table: n, serial: r.d('serial'), fields: t.headers.map((h, i) => ({ header: h, value: r.disp[i], locked: !h || locked.includes(i), isBool: r.raw[i] === true || r.raw[i] === false })).filter(f => f.header && f.header !== '已登錄') };
     }
     return null;
   };
@@ -1056,6 +1071,7 @@
     if (![SWAP_APP, SUB_APP, SWAP_REC, SUB_REC].includes(table)) throw new Error('不支援的工作表');
     const set = {}, expect = {};
     Object.keys(changes || {}).forEach(h => { set[h] = changes[h]; expect[h] = (original || {})[h]; });
+    delete set.paidMark; delete set['已登錄']; delete expect.paidMark; delete expect['已登錄'];
     if (!Object.keys(set).length) return { success: false, message: '沒有任何變更' };
     await Store.load(['段考日']);
     const DATE_HDR = new Set(['原日期', '被調日期', '調日期', '日期']);

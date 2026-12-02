@@ -19,6 +19,7 @@ const FIELD_ALIASES_ = {
   mailSub: ['寄信_代課教師', '寄信_代課師'], mailSubName: ['收件人_代課教師', '收件人_代課師'],
   // [需求#4] 公費派代
   fundType: ['經費別'], docConfirm: ['公文確認'], docNo: ['公文文號'], docFile: ['公文附件'],
+  paidMark: ['已登錄'],   // 代課費統計：已記入帳冊（申請表／紀錄表）
   // 教師課表 / 教師email
   code: ['代碼'], tname: ['教師', '姓名'], title: ['職稱'], email: ['email', 'Email', 'E-mail', '電子郵件'],
   theme: ['畫面風格'],   // 教師email：個人介面風格 glass / classic（空白＝尚未選擇）
