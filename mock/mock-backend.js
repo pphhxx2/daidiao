@@ -119,6 +119,7 @@
     return h;
   }
   const FUND_COLS = ['經費別', '公文確認', '公文文號', '公文附件'];
+  const PAID_MARK_COL = '已登錄';   // 新表才有，舊表模擬不帶此欄
   const tp = (y, m, d, hh, mm) => new Date(Date.UTC(y, m - 1, d, (hh || 0) - 8, mm || 0));
   function buildLegacySheets(seed) {
     const G = window.DaidiaoGas, S = G.SCHEMA, sheets = {};
@@ -142,7 +143,7 @@
     sheets['系統設定'] = grid.map(r => { const o = over[String(r[0])]; return o ? [r[0]].concat(o) : r.slice(); });
     // 申請表：舊表目前是空的（只有標題列）
     sheets['調課申請'] = table(S['調課申請'], []);
-    sheets['代課申請'] = table(S['代課申請'].filter(h => !FUND_COLS.includes(h)), []);
+    sheets['代課申請'] = table(S['代課申請'].filter(h => !FUND_COLS.includes(h) && h !== PAID_MARK_COL), []);
     // 調課紀錄
     const T = ['王怡君', '李俊宏', '陳美玲', '林志明', '葉慧敏', '張雅婷', '莊承恩', '吳建華'];
     const wk = ['星期一', '星期二', '星期三', '星期四', '星期五'];
@@ -174,7 +175,7 @@
     subs.push(cancelled('B11509074', 20, tp(2026, 9, 29, 13, 31)));
     subs.push(cancelled('B11511036', 21, tp(2026, 11, 12, 14, 24)));
     subs.push(mk('B11509076', 22), mk('B11511043', 23));
-    sheets['代課紀錄'] = table(S['代課紀錄'].filter(h => !FUND_COLS.includes(h)), subs);
+    sheets['代課紀錄'] = table(S['代課紀錄'].filter(h => !FUND_COLS.includes(h) && h !== PAID_MARK_COL), subs);
     return { order: ['調課申請', '代課申請', '教師課表', '系統設定', '調課紀錄', '代課紀錄', '教師email'], sheets };
   }
   function legacyObj() {

@@ -48,6 +48,7 @@ function buildTimetableHeader_() {
 const MAIL_COLS_SWAP_ = ["寄信_申請人", "收件人_申請人", "寄信_調課教師", "收件人_調課教師", "寄信_被調課教師", "收件人_被調課教師"];
 const MAIL_COLS_SUB_ = ["寄信_申請人", "收件人_申請人", "寄信_原授課教師", "收件人_原授課教師", "寄信_代課教師", "收件人_代課教師"];
 const FUND_COLS_ = ["經費別", "公文確認", "公文文號", "公文附件"];   // [需求#4][需求#7] 新增欄位
+const PAID_MARK_COL_ = "已登錄";   // 代課費統計：此筆已記入帳冊；申請表與紀錄表都有，取消封存／編輯時才不會掉
 
 const SCHEMA = {
   '教師課表': buildTimetableHeader_(),
@@ -60,9 +61,9 @@ const SCHEMA = {
               "被調師", "調日期", "調星期", "調節次", "調班級", "調課程", "備註", "審核結果",
               "審核未過原因"].concat(MAIL_COLS_SWAP_, ["封存時間", "取消封存"]),
   '代課申請': ["流水號", "申請時間", "申請人", "原授課", "代課師", "日期", "節次", "班級", "科目", "屬性",
-              "假別", "備註", "狀態", "審核通過", "審核未過", "審核未過原因", "自付鐘點"].concat(MAIL_COLS_SUB_, ["封存"], FUND_COLS_),
+              "假別", "備註", "狀態", "審核通過", "審核未過", "審核未過原因", "自付鐘點"].concat(MAIL_COLS_SUB_, ["封存"], FUND_COLS_, [PAID_MARK_COL_]),
   '代課紀錄': ["流水號", "申請時間", "申請人", "原授課", "代課師", "日期", "節次", "班級", "科目", "屬性",
-              "假別", "備註", "審核結果", "審核未過原因", "自付鐘點"].concat(MAIL_COLS_SUB_, ["封存時間", "取消封存"], FUND_COLS_),
+              "假別", "備註", "審核結果", "審核未過原因", "自付鐘點"].concat(MAIL_COLS_SUB_, ["封存時間", "取消封存"], FUND_COLS_, [PAID_MARK_COL_]),
   '週次設定': ["週次", "開始日期", "類型", "備註"],   // [需求#3] 開始日期 = 該週任一天（建議週一）；類型 = 班會 / 社團
   '段考日': ["日期", "名稱"],   // 段考日：當天不可代課／調課（兩邊都擋）；名稱選填（例：第一次段考）
   '修改紀錄': ["時間", "操作者", "工作表", "流水號", "欄位", "原值", "新值", "備註"]   // [需求#1]
@@ -245,6 +246,7 @@ const FIELD_ALIASES_ = {
   mailSub: ['寄信_代課教師', '寄信_代課師'], mailSubName: ['收件人_代課教師', '收件人_代課師'],
   // [需求#4] 公費派代
   fundType: ['經費別'], docConfirm: ['公文確認'], docNo: ['公文文號'], docFile: ['公文附件'],
+  paidMark: ['已登錄'],   // 代課費統計：已記入帳冊（申請表／紀錄表）
   // 教師課表 / 教師email
   code: ['代碼'], tname: ['教師', '姓名'], title: ['職稱'], email: ['email', 'Email', 'E-mail', '電子郵件'],
   theme: ['畫面風格'],   // 教師email：個人介面風格 glass / classic（空白＝尚未選擇）
@@ -650,7 +652,7 @@ function cfgSetList_(key, list) {
 // Api.gs — 薄後端 JSON API（比照監考系統：GitHub Pages 前端 + GAS Web App）
 //   前端：fetch POST，Content-Type: text/plain;charset=utf-8
 //   body = { action, token, data }   回應 = { ok: true, data, version } | { ok: false, error: { code, message } }
-// action 只有 5 個：whoami / read / write / mail / syncLegacy（見 README「API 契約」；syncLegacy＝管理員按「立即同步」才執行的單向同步）
+// action 只有 5 個：whoami / read / write / mail / syncLegacy（見 README「API 契約」；syncLegacy＝管理員按「立即同步」才執行的單向同步）。已登錄標記走 write 的 op：setSubPaidMark（只改該欄、不寫修改紀錄）。
 // 伺服器端只做「一定要可信」的事：登入與網域、角色權限、表格白名單、申請人=登入者、取號、鎖定、修改紀錄。
 // ============================================================
 
@@ -678,7 +680,7 @@ const TEACHER_APPEND_ = {
   '代課申請': { serial: 'sub',  fields: ['orig', 'sub', 'date', 'period', 'cls', 'course', 'attr', 'leaveType', 'note', 'fundType', 'docConfirm', 'docNo', 'docFile'] }
 };
 const MAIL_KEYS_ = ['mailApp', 'mailA', 'mailB', 'mailOrig', 'mailSub'];
-const LOG_SKIP_KEYS_ = MAIL_KEYS_.concat(['mailAppName', 'mailAName', 'mailBName', 'mailOrigName', 'mailSubName']);
+const LOG_SKIP_KEYS_ = MAIL_KEYS_.concat(['mailAppName', 'mailAName', 'mailBName', 'mailOrigName', 'mailSubName', 'paidMark']);
 
 function currentUserEmail_() {
   if (REQUEST_USER_EMAIL_ !== null) return REQUEST_USER_EMAIL_;
@@ -881,6 +883,10 @@ function assertOpenWindowWrite_(ctx) {
 }
 function authorizeOp_(op, ctx) {
   const tbl = op.table || op.from;
+  if (op.op === 'setSubPaidMark') {
+    if (!ctx.isAdmin) throw apiError_('FORBIDDEN', '只有管理員可以標記已登錄');
+    return;
+  }
   if (op.op === 'cancel') { if (!ARCHIVE_PAIRS_[op.table]) throw apiError_('FORBIDDEN', '不支援的取消'); assertOpenWindowWrite_(ctx); return; }
   if (op.op === 'config') { if (!ctx.isAdmin) throw apiError_('FORBIDDEN', '只有管理員可以修改系統設定'); return; }
   if (op.op === 'mergeSub' && !ctx.isAdmin) throw apiError_('FORBIDDEN', '只有管理員可以合併代課單');
@@ -1105,6 +1111,7 @@ function applyOp_(op, ctx) {
       if (op.table === '調課申請' || op.table === '調課紀錄') { checkClubNoSubUpdate_(t, op, ['teacherA', 'dateA', 'periodA'], 'swap'); checkClubNoSubUpdate_(t, op, ['teacherB', 'dateB', 'periodB'], 'swap'); checkExamDayUpdate_(t, op, 'dateA'); checkExamDayUpdate_(t, op, 'dateB'); }
       if (ARCHIVE_PAIRS_[op.table] || op.table === '調課紀錄' || op.table === '代課紀錄') { const w = lockWarningsForUpdate_(t, op); if (w.length) result.warnings = w; }   // [需求#12] 管理員可以改，但提醒
       findTargets_(t, op).forEach(r => Object.keys(op.set || {}).forEach(k => {
+        if (t.has('paidMark') && colOf_(t, k) === t.col('paidMark')) return;   // 已登錄只能用 setSubPaidMark
         const c = colOf_(t, k);
         if (c < 0) throw apiError_('BAD_REQUEST', `[${t.name}] 找不到欄位：${k}`);
         const oldD = String(r.disp[c]).trim(), v = op.set[k];
@@ -1112,6 +1119,25 @@ function applyOp_(op, ctx) {
         if (acl.log && oldD !== dispOf_(v) && !LOG_SKIP_KEYS_.some(s => t.col(s) === c))
           logs.push({ sheet: t.name, serial: r.d('serial'), field: t.headers[c], oldVal: oldD, newVal: dispOf_(v), note: op.note });
       }));
+      break;
+    }
+    case 'setSubPaidMark': {
+      const serial = String(op.serial || (op.key && op.key.serial) || '').trim();
+      if (!serial) throw apiError_('BAD_REQUEST', '缺少流水號');
+      const flag = isTrue_(op.flag);
+      let hit = null, table = '';
+      ['代課紀錄', '代課申請'].forEach(n => {
+        if (hit) return;
+        const t = openTable_(n);
+        if (!t) return;
+        const rows = t.rows().filter(r => String(r.d('serial')).trim() === serial);
+        if (rows.length === 1) { hit = { t, r: rows[0] }; table = n; }
+        else if (rows.length > 1) throw apiError_('CONFLICT', `[${n}] 符合的資料不只一筆：${serial}`);
+      });
+      if (!hit) throw apiError_('NOT_FOUND', '找不到代課單號：' + serial);
+      if (!hit.t.has('paidMark')) throw apiError_('BAD_REQUEST', `[${table}] 找不到欄位標題：已登錄`);
+      writeCell_(hit.t.sheet, hit.r.rowNum, hit.t.col('paidMark'), flag);
+      result = { success: true, serial, flag, table };
       break;
     }
     case 'delete': {
@@ -1269,6 +1295,7 @@ function processOnEdit(e) {
 //     教師課表「代碼」（人員代碼）：依教師姓名（tname／「教師」欄，空白正規化）保留新表已填的值；
 //       新表沒有該人或代碼空白則用舊表；同名多列取第一個非空代碼，並記入結果 codeDuplicates。
 //     教師email「畫面風格」：依 email 保留新表原值（舊表沒有此欄）。
+//     代課申請／代課紀錄「已登錄」：依流水號保留新表原值（舊表沒有此欄）；同一流水號在申請表與紀錄表都會對到。
 //   逐項合併：系統設定（保留新表的「代調課系統網址」「代調課系統後台」「舊表試算表ID」「同步保留帳號」）
 //   不動：週次設定、段考日、修改紀錄（只在修改紀錄加一列同步摘要）
 //   只修新表的資料（舊表原樣）：
@@ -1523,6 +1550,7 @@ function syncFromLegacy_(opts, ctx) {
   const themePreserved = legacyPreserveTheme_(emailT, matrices[EMAIL_SHEET_NAME]);
   const codeKeep = legacyPreserveCodes_(dst[SHEET_NAME], matrices[SHEET_NAME]);
   const codePreserved = codeKeep.preserved, codeDuplicates = codeKeep.duplicates;
+  const paidMarkPreserved = legacyPreservePaidMarks_(dst['代課申請'], matrices['代課申請'], dst['代課紀錄'], matrices['代課紀錄']);
 
   // 5) 寫入新表
   const tables = LEGACY_SYNC_TABLES_.map(n => {
@@ -1541,13 +1569,13 @@ function syncFromLegacy_(opts, ctx) {
   if (Array.isArray(opts.keepAccounts)) cfgSetList_('syncKeep', opts.keepAccounts.map(legacyText_).filter(Boolean));
 
   const rowsFixed = Object.keys(fixedRows).length;
-  const summary = tables.map(t => t.name + ' ' + t.written).join('、') + '；系統設定 更新' + config.updated + '／新增' + config.added + '；修正 ' + rowsFixed + ' 列' + '；保留人員代碼 ' + codePreserved + '、畫面風格 ' + themePreserved;
+  const summary = tables.map(t => t.name + ' ' + t.written).join('、') + '；系統設定 更新' + config.updated + '／新增' + config.added + '；修正 ' + rowsFixed + ' 列' + '；保留人員代碼 ' + codePreserved + '、畫面風格 ' + themePreserved + '、已登錄 ' + paidMarkPreserved;
   logEdits_([{ sheet: LEGACY_SYNC_LOG_SHEET_, serial: '', field: '同步', oldVal: '', newVal: summary, note: '舊表 ' + legacyId }], ctx || { name: '', email: '' });
   const t1 = new Date();
   return {
     legacyId, legacyName: (typeof src.getName === 'function' ? src.getName() : ''), startedAt: Utilities.formatDate(t0, 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss'),
     finishedAt: Utilities.formatDate(t1, 'Asia/Taipei', 'yyyy/MM/dd HH:mm:ss'), durationMs: t1.getTime() - t0.getTime(),
-    tables, config, kept, themePreserved, codePreserved, codeDuplicates, fixes: { rowsFixed, cancelled: fixes.cancelled, serialRenamed: fixes.serialRenamed, errorCells: fixes.errorCells },
+    tables, config, kept, themePreserved, codePreserved, codeDuplicates, paidMarkPreserved, fixes: { rowsFixed, cancelled: fixes.cancelled, serialRenamed: fixes.serialRenamed, errorCells: fixes.errorCells },
     warnings, summary
   };
 }
@@ -1600,6 +1628,38 @@ function legacyPreserveCodes_(tt, matrix) {
     preserved++;
   });
   return { preserved: preserved, duplicates: duplicates };
+}
+
+
+/** 已登錄是新表「代課申請／代課紀錄」才有的欄：舊表沒有此欄。依流水號把新表原值抄回對應列（申請表與紀錄表互相對得到同一號）。 */
+function legacyPreservePaidMarks_(appT, appMatrix, recT, recMatrix) {
+  const prev = {};
+  const collect = (t) => {
+    if (!t) return;
+    const sc = t.col('serial'), pc = t.col('paidMark');
+    if (sc < 0 || pc < 0) return;
+    t.rows().forEach(r => {
+      const s = legacyText_(r.raw[sc]);
+      if (!s || legacyBlank_(r.raw[pc])) return;
+      if (!(s in prev)) prev[s] = r.raw[pc];
+    });
+  };
+  collect(appT); collect(recT);
+  const apply = (t, matrix) => {
+    if (!t || !matrix) return 0;
+    const sc = t.col('serial'), pc = t.col('paidMark');
+    if (sc < 0 || pc < 0) return 0;
+    let n = 0;
+    matrix.forEach(row => {
+      while (row.length <= pc) row.push('');
+      const s = legacyText_(row[sc]);
+      if (!s || !(s in prev)) return;
+      row[pc] = prev[s];
+      n++;
+    });
+    return n;
+  };
+  return apply(appT, appMatrix) + apply(recT, recMatrix);
 }
 
 /** GAS 編輯器手動執行（第一次建置、新表還沒有管理員時用）；有 LockService，沒有任何觸發器 */
