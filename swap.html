@@ -607,7 +607,7 @@
           let displayAttr = ""; 
 
           if (cell.course) {
-            let html = `<div class="course-name">${cell.course}`;
+            let html = `<div class="course-name"><span class="course-text">${cell.course}</span>`;
             if (cell.attr) {
                 html += `<span class="course-attr">(${cell.attr})</span>`;
                 displayAttr = cell.attr;

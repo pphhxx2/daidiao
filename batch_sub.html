@@ -574,7 +574,7 @@
           let displayAttr = ""; 
 
           if (cell.course) {
-             td.innerHTML = `<div class="course-name">${cell.course}${cell.attr?`<span class="course-attr">(${cell.attr})</span>`:''}</div>` + 
+             td.innerHTML = `<div class="course-name"><span class="course-text">${cell.course}</span>${cell.attr?`<span class="course-attr">(${cell.attr})</span>`:''}</div>` + 
                             (cell.className ? `<div class="class-name">${cell.className}</div>` : "");
              displayText = cell.course;
              displayClass = cell.className;
