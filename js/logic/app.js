@@ -32,8 +32,12 @@
     if (isPassStatus_(v) || isRejectStatus_(v) || /取消|作廢/.test(v)) return false;
     return !v || v === '未審核' || v === '待審核' || v.includes('未審核');
   }
-  const fmtShort = (v) => { const d = parseDate_(v); return d ? Utilities.formatDate(d, 'Asia/Taipei', 'yyyy/MM/dd') : ''; };
+  const fmtShort = (v) => fmtDateOnly_(v);
   const fmtStamp = (v) => { const d = (v instanceof Date) ? v : parseDate_(v); return d ? Utilities.formatDate(d, 'Asia/Taipei', 'yyyy/MM/dd HH:mm') : S(v); };
+  const cellDate_ = (r, key) => fmtDateOnly_(r.v(key)) || fmtDateOnly_(r.d(key)) || '';
+  const cellYmd_ = (r, key) => ymdDateOnly_(r.v(key)) || ymdDateOnly_(r.d(key)) || '';
+  const cellSubDate_ = (r, key) => fmtDateOnlyWithWeekday_(r.v(key), WD) || fmtDateOnlyWithWeekday_(r.d(key), WD) || '';
+
   function normalizeUiStyle_(v) {
     const s = S(v).toLowerCase();
     if (!s) return 'glass';
@@ -353,7 +357,7 @@
     const res = await Store.commit();
     return '申請成功！單號：' + res[0].serials[0];
   };
-  function fmtSubDate_(v) { const d = parseDate_(v); return d ? `${ymd_(d)}(${WD[d.getDay()]})` : S(v); }
+  function fmtSubDate_(v) { return fmtDateOnlyWithWeekday_(v, WD) || S(v); }
   /** [需求#4][修正] 申請時只記錄「申請人勾選公費派代」旗標（存在「公文確認」欄，審核頁以徽章顯示）；
    *  經費別在審核（自付/公費）後才決定，申請時留空。 */
   function fundFields_(attr, form) {
@@ -683,7 +687,7 @@
   // =====================================================================
   function subRowForPrint_(r) {
     const sp = r.v('selfPay');
-    return { serial: r.d('serial'), date: r.d('date'), period: r.d('period'), className: r.d('cls'), course: r.d('course'), attr: r.d('attr'),
+    return { serial: r.d('serial'), date: cellSubDate_(r, 'date'), period: r.d('period'), className: r.d('cls'), course: r.d('course'), attr: r.d('attr'),
       isSelfPay: isTrue_(sp), fundType: r.d('fundType') && r.d('fundType') !== '' && S(r.d('status')) !== '未審核' ? r.d('fundType') : classifyFund_(r.d('attr'), sp) };
   }
   // 供 templates.js 的 getSubPrintContent() 使用（依標題讀取）
@@ -706,8 +710,8 @@
       const t = openTable_(n); if (!t) continue;
       const r = t.findBySerial(serial); if (!r) continue;
       return { Serial: r.d('serial'), ApplyDate: r.d('applyTime'), Applicant: r.d('applicant'), Teacher: r.d('teacherA'), SwapTeacher: r.d('teacherB'),
-        OrigDateStr: ymd_(parseDate_(r.v('dateA'))), OrigPeriodStr: r.d('periodA'), OrigClassName: r.d('classA'), OrigCourseName: r.d('courseA'),
-        NewDateStr: ymd_(parseDate_(r.v('dateB'))), NewPeriodStr: r.d('periodB'), NewClassName: r.d('classB'), NewCourseName: r.d('courseB'), Reason: r.d('note') };
+        OrigDateStr: cellYmd_(r, 'dateA'), OrigPeriodStr: r.d('periodA'), OrigClassName: r.d('classA'), OrigCourseName: r.d('courseA'),
+        NewDateStr: cellYmd_(r, 'dateB'), NewPeriodStr: r.d('periodB'), NewClassName: r.d('classB'), NewCourseName: r.d('courseB'), Reason: r.d('note') };
     }
     return null;
   };
@@ -725,8 +729,8 @@
       serial: r.d('serial'), applyDate: fmtShort(r.v('applyTime')) || r.d('applyTime'), applicant: r.d('applicant'), status: r.d('status'), rejectReason: r.d('rejectReason'),
       teacherA: r.d('teacherA'), teacherB: r.d('teacherB'),
       sentApp: r.d('mailApp').toUpperCase() === 'TRUE', sentTeaA: r.d('mailA').toUpperCase() === 'TRUE', sentTeaB: r.d('mailB').toUpperCase() === 'TRUE', isMailed: false,
-      dateA: r.d('dateA'), periodA: r.d('periodA'), infoA: `${r.d('classA')} ${r.d('courseA')}`, dayA: r.d('dayA'),
-      dateB: r.d('dateB'), periodB: r.d('periodB'), infoB: `${r.d('classB')} ${r.d('courseB')}`, dayB: r.d('dayB'), note: r.d('note') }));
+      dateA: cellDate_(r, 'dateA'), periodA: r.d('periodA'), infoA: `${r.d('classA')} ${r.d('courseA')}`, dayA: r.d('dayA'),
+      dateB: cellDate_(r, 'dateB'), periodB: r.d('periodB'), infoB: `${r.d('classB')} ${r.d('courseB')}`, dayB: r.d('dayB'), note: r.d('note') }));
   };
   L.processSwapAudit = async function (serial, action, reason) {
     await Store.load([SWAP_APP], { force: true });
@@ -779,10 +783,10 @@
     const g = (k) => r.d(k).trim();
     const info = { serial, applicant: g('applicant'), teacher: g('teacherA'), swapTeacher: g('teacherB'), teacherA: g('teacherA'), teacherB: g('teacherB'),
       status: g('status'), rejectReason: g('rejectReason'),
-      origDate: ymd_(parseDate_(r.v('dateA'))), origDay: g('dayA'), origPeriod: g('periodA'), origClass: g('classA'), origCourse: g('courseA'),
-      dateA: ymd_(parseDate_(r.v('dateA'))), dayA: g('dayA'), periodA: g('periodA'),
-      targetDate: ymd_(parseDate_(r.v('dateB'))), targetDay: g('dayB'), targetPeriod: g('periodB'), targetClass: g('classB'), targetCourse: g('courseB'),
-      dateB: ymd_(parseDate_(r.v('dateB'))), dayB: g('dayB'), periodB: g('periodB') };
+      origDate: cellYmd_(r, 'dateA'), origDay: g('dayA'), origPeriod: g('periodA'), origClass: g('classA'), origCourse: g('courseA'),
+      dateA: cellYmd_(r, 'dateA'), dayA: g('dayA'), periodA: g('periodA'),
+      targetDate: cellYmd_(r, 'dateB'), targetDay: g('dayB'), targetPeriod: g('periodB'), targetClass: g('classB'), targetCourse: g('courseB'),
+      dateB: cellYmd_(r, 'dateB'), dayB: g('dayB'), periodB: g('periodB') };
     const noteVal = g('note');
     const raw = [];
     if (typeStr === 'mail_applicant' || typeStr === 'mail_all') raw.push({ name: info.applicant, mark: ['mailApp', 'mailAppName'], role: '申請人',
@@ -853,7 +857,7 @@
       if (r.d('docNo') || r.d('docFile') || isTrue_(r.v('docConfirm'))) map[base].fundRequested = true;   // 申請人附了公文
       const transfer = isTransferAttr_(r.d('attr'));
       // [需求#7] publicLabel：若審核選「公費」時會顯示的經費別（唯讀資訊）
-      map[base].items.push({ serial: full, date: r.d('date'), period: r.d('period'), className: r.d('cls'), course: r.d('course'), attr: r.d('attr'),
+      map[base].items.push({ serial: full, date: cellSubDate_(r, 'date'), period: r.d('period'), className: r.d('cls'), course: r.d('course'), attr: r.d('attr'),
         isSelfPay: r.d('selfPay') === 'TRUE', isTransfer: transfer, publicLabel: transfer ? '學校移撥' : '公費派代', fundType: r.d('fundType') });
     });
     Object.values(map).forEach(g => g.items.sort((x, y) => String(x.serial).localeCompare(String(y.serial), undefined, { numeric: true })));   // [需求#13] 合併後依新流水號（日期序）顯示
@@ -884,7 +888,7 @@
   function subMailItems_(rows, role, status) {
     return rows.map(r => {
       const it = subRowForPrint_(r);
-      const d = { serial: r.d('serial'), date: r.d('date'), period: r.d('period'), className: r.d('cls'), course: r.d('course'), origTeacher: r.d('orig'), subTeacher: r.d('sub'), note: r.d('note'), type: r.d('leaveType'), leaveType: r.d('leaveType') };
+      const d = { serial: r.d('serial'), date: cellSubDate_(r, 'date'), period: r.d('period'), className: r.d('cls'), course: r.d('course'), origTeacher: r.d('orig'), subTeacher: r.d('sub'), note: r.d('note'), type: r.d('leaveType'), leaveType: r.d('leaveType') };
       let calUrl = '';
       if (status.includes('審核通過')) { if (role === '代課師') calUrl = _createCalendarLink(d); else if (role === '原授課') calUrl = _createOriginalTeacherCalendarLink(d); }
       return { date: d.date, period: d.period, className: d.className, course: d.course, attr: it.attr, isSelfPay: it.isSelfPay, fundType: it.fundType, calUrl };
@@ -1008,7 +1012,7 @@
         const d = parseDate_(r.v('date')); if (!inRange_(d, s, e)) return;
         const amount = payForPeriod_(r.d('period'));   // [需求#8]
         summary['公費'].count++; summary['公費'].amount += amount; labels[fund] = (labels[fund] || 0) + 1;
-        list.push({ serial: r.d('serial'), archiveDate: r.d('archiveTime'), date: ymd_(d).replace(/-/g, '/'), sortDate: d.getTime(), period: r.d('period'), className: r.d('cls'),
+        list.push({ serial: r.d('serial'), archiveDate: r.d('archiveTime'), date: cellDate_(r, 'date') || ymd_(d).replace(/-/g, '/'), sortDate: d.getTime(), period: r.d('period'), className: r.d('cls'),
           course: r.d('course'), attr: r.d('attr'), origTeacher: r.d('orig'), subTeacher: r.d('sub'), amount, fundType: fund, leaveType: r.d('leaveType'), note: r.d('note'), source: n, status: S(r.d('status')), archived: n === SUB_REC, paidMark: t.has('paidMark') && isTrue_(r.v('paidMark')) });
       });
     });
@@ -1169,16 +1173,15 @@
         if (t) { r = t.findBySerial(serial); if (r) break; }
       }
       if (!r) throw new Error('找不到調課單號：' + serial);
-      const dA = parseDate_(r.v('dateA')), dB = parseDate_(r.v('dateB'));
       const data = {
         teacherA: S(r.d('teacherA')),
-        dateA: dA ? ymd_(dA) : S(r.d('dateA')),
+        dateA: cellYmd_(r, 'dateA') || S(r.d('dateA')),
         dayA: S(r.d('dayA')),
         periodA: fmtPeriod_(r.d('periodA')),
         classA: S(r.d('classA')),
         courseA: S(r.d('courseA')),
         teacherB: S(r.d('teacherB')),
-        dateB: dB ? ymd_(dB) : S(r.d('dateB')),
+        dateB: cellYmd_(r, 'dateB') || S(r.d('dateB')),
         dayB: S(r.d('dayB')),
         periodB: fmtPeriod_(r.d('periodB')),
         classB: S(r.d('classB')),
@@ -1189,13 +1192,13 @@
       const sd = diffs[r.d('serial')];
       if (sd) {
         if (sd.teacherA) origData.teacherA = S(sd.teacherA.oldVal);
-        if (sd.dateA) { const od = parseDate_(sd.dateA.oldVal); origData.dateA = od ? ymd_(od) : S(sd.dateA.oldVal); }
+        if (sd.dateA) { origData.dateA = ymdDateOnly_(sd.dateA.oldVal) || S(sd.dateA.oldVal); }
         if (sd.dayA) origData.dayA = S(sd.dayA.oldVal);
         if (sd.periodA) origData.periodA = fmtPeriod_(sd.periodA.oldVal);
         if (sd.classA) origData.classA = S(sd.classA.oldVal);
         if (sd.courseA) origData.courseA = S(sd.courseA.oldVal);
         if (sd.teacherB) origData.teacherB = S(sd.teacherB.oldVal);
-        if (sd.dateB) { const od = parseDate_(sd.dateB.oldVal); origData.dateB = od ? ymd_(od) : S(sd.dateB.oldVal); }
+        if (sd.dateB) { origData.dateB = ymdDateOnly_(sd.dateB.oldVal) || S(sd.dateB.oldVal); }
         if (sd.dayB) origData.dayB = S(sd.dayB.oldVal);
         if (sd.periodB) origData.periodB = fmtPeriod_(sd.periodB.oldVal);
         if (sd.classB) origData.classB = S(sd.classB.oldVal);
@@ -1226,10 +1229,9 @@
       fundPublic: rows.some(r => isTrue_(r.v('docConfirm')) || S(r.d('fundType')) === '公費派代'),
       note: S(f.d('note')),
       items: rows.map(r => {
-        const dt = parseDate_(r.v('date'));
         return {
           serial: r.d('serial'),
-          date: dt ? ymd_(dt) : S(r.d('date')).split('(')[0],
+          date: cellYmd_(r, 'date') || S(r.d('date')).split('(')[0],
           period: fmtPeriod_(r.d('period')),
           className: S(r.d('cls')),
           course: S(r.d('course')),
@@ -1249,7 +1251,7 @@
     origData.items.forEach(it => {
       const idiff = diffs[it.serial];
       if (!idiff) return;
-      if (idiff.date) { const od = parseDate_(idiff.date.oldVal); it.date = od ? ymd_(od) : S(idiff.date.oldVal).split('(')[0]; }
+      if (idiff.date) { it.date = ymdDateOnly_(idiff.date.oldVal) || S(idiff.date.oldVal).split('(')[0]; }
       if (idiff.period) it.period = fmtPeriod_(idiff.period.oldVal);
       if (idiff.cls) it.className = S(idiff.cls.oldVal);
       if (idiff.course) it.course = S(idiff.course.oldVal);
@@ -1287,7 +1289,7 @@
         note: S(d.note)
       };
       Object.keys(next).forEach(k => {
-        const cur = (k === 'dateA' || k === 'dateB') ? (ymd_(parseDate_(r.v(k))) || S(r.d(k))) : S(r.d(k));
+        const cur = (k === 'dateA' || k === 'dateB') ? (ymdDateOnly_(r.v(k)) || ymdDateOnly_(r.d(k)) || S(r.d(k))) : S(r.d(k));
         if (cur !== S(next[k])) {
           t.set(r, k, next[k], { optional: true });
           changedLabels.push((FIELD_ALIASES_[k] || [k])[0]);
@@ -1629,7 +1631,7 @@
       return (da - db) || (periodNum_(a.d('period')) - periodNum_(b.d('period'))) || (serialNo_(a.d('serial')) - serialNo_(b.d('serial')));
     });
     const map = {}, lines = [];
-    rows.forEach((r, i) => { const n = `${keep}-${String(i + 1).padStart(2, '0')}`; map[r.d('serial')] = n; lines.push({ old: r.d('serial'), new: n, date: r.d('date'), period: r.d('period'), cls: r.d('cls'), course: r.d('course') }); });
+    rows.forEach((r, i) => { const n = `${keep}-${String(i + 1).padStart(2, '0')}`; map[r.d('serial')] = n; lines.push({ old: r.d('serial'), new: n, date: cellSubDate_(r, 'date') || r.d('date'), period: r.d('period'), cls: r.d('cls'), course: r.d('course') }); });
     return { keep, retired: gs.map(g => g.base).filter(b => b !== keep), map, lines, orig: k0.orig, sub: k0.sub, week: k0.week };
   }
   L.previewSubMerge = async function (bases) { await Store.load([SUB_APP], { force: true }); return mergePlan_(bases); };
@@ -2392,5 +2394,8 @@
     return { success: true, sheets, counts, missing, allDates };
   };
 
+  L.formatDateOnly = fmtDateOnly_;
+  L.formatDateOnlyWithWeekday = (v) => fmtDateOnlyWithWeekday_(v, WD);
   window.DaidiaoLogic = L;
 })();
+

@@ -141,14 +141,71 @@
   function payRates_() { return { normal: Number(cfg_('payNormal', 'sub', 505)) || 505, p8: Number(cfg_('payP8', 'sub', 660)) || 660 }; }
 
   // ---------------- 日期工具 ----------------
+  const pad2_ = (n) => String(n).padStart(2, '0');
   function parseDate_(v) {
-    if (v instanceof Date) return new Date(v.getTime());
-    const s = String(v || '').split('(')[0].trim().replace(/-/g, '/');
+    if (v instanceof Date) return isNaN(v.getTime()) ? null : new Date(v.getTime());
+    let s = String(v || '').trim();
     if (!s) return null;
-    const d = new Date(s);
+    s = s.split('(')[0].trim();
+    const iso = s.match(/^(\d{4})[\/\-](\d{2})[\/\-](\d{2})T([0-9:.]+)(Z|[+-]\d{2}:?\d{2})$/i);
+    if (iso) {
+      const d = new Date(s.replace(/\//g, '-'));
+      return isNaN(d.getTime()) ? null : d;
+    }
+    const zh = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})\s*(上午|下午|AM|PM)\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
+    if (zh) {
+      let hh = +zh[5];
+      if (/下午|PM/i.test(zh[4])) { if (hh < 12) hh += 12; }
+      else if (hh === 12) hh = 0;
+      const d = new Date(+zh[1], +zh[2] - 1, +zh[3], hh, +zh[6], +(zh[7] || 0));
+      return isNaN(d.getTime()) ? null : d;
+    }
+    const d = new Date(s.replace(/-/g, '/'));
     return isNaN(d.getTime()) ? null : d;
   }
-  function ymd_(d) { return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; }
+  function ymd_(d) { return d ? `${d.getFullYear()}-${pad2_(d.getMonth() + 1)}-${pad2_(d.getDate())}` : ''; }
+  /** Asia/Taipei calendar Y/M/D of an instant. */
+  function taipeiPartsFromInstant_(d) {
+    if (!(d instanceof Date) || isNaN(d.getTime())) return null;
+    const t = new Date(d.getTime() + 8 * 3600000);
+    return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+  }
+  /**
+   * 純日期欄（原日期／被調日期／調日期／日期／段考日等）的曆日。
+   * Date 或帶 Z／時區位移的 ISO：用 Asia/Taipei 的日曆日（例如 2026-12-07T16:00:00.000Z＝台北 12/8 00:00）。
+   * 不含時區的字串（YYYY-MM-DD、YYYY/M/D、2026/12/8 下午 4:00:00、2026/12/08 16:00、2026-12-02(星期三)）：
+   * 以字面上的年月日為準，忽略後面的時刻。試算表裡常見 15:00／16:00，是美國太平洋時區的午夜
+   * 被當成同一曆日的本地時間寫入或顯示，不是真實的 15/16 點上課時段。
+   */
+  function dateOnlyParts_(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (v instanceof Date) return taipeiPartsFromInstant_(v);
+    const s = String(v).trim();
+    if (!s) return null;
+    const iso = s.match(/^(\d{4})[\/\-](\d{2})[\/\-](\d{2})T([0-9:.]+)(Z|[+-]\d{2}:?\d{2})$/i);
+    if (iso) {
+      const inst = new Date(s.replace(/\//g, '-'));
+      return taipeiPartsFromInstant_(inst);
+    }
+    const m = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+    if (m) return { y: +m[1], m: +m[2], d: +m[3] };
+    const d = parseDate_(v);
+    return d ? taipeiPartsFromInstant_(d) : null;
+  }
+  function fmtDateOnly_(v) {
+    const p = dateOnlyParts_(v);
+    return p ? `${p.y}/${pad2_(p.m)}/${pad2_(p.d)}` : '';
+  }
+  function ymdDateOnly_(v) {
+    const p = dateOnlyParts_(v);
+    return p ? `${p.y}-${pad2_(p.m)}-${pad2_(p.d)}` : '';
+  }
+  function fmtDateOnlyWithWeekday_(v, wdNames) {
+    const p = dateOnlyParts_(v);
+    if (!p) return '';
+    const wd = (wdNames || [])[new Date(p.y, p.m - 1, p.d).getDay()] || '';
+    return wd ? `${p.y}-${pad2_(p.m)}-${pad2_(p.d)}(${wd})` : `${p.y}-${pad2_(p.m)}-${pad2_(p.d)}`;
+  }
   function mondayOf_(d) { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const wd = m.getDay() || 7; m.setDate(m.getDate() - wd + 1); return m; }
   function sameWeek_(a, b) { return a && b && ymd_(mondayOf_(a)) === ymd_(mondayOf_(b)); }
   const periodNum_ = (v) => parseInt(String(v).replace(/\D/g, '')) || -1;
@@ -215,5 +272,5 @@
   }
 
   Object.assign(window, { Store, openTable_, cfg_, cfgList_, getAdminNames_, getSuperAdminNames_, currentOpenWindow_, isOpenWindowUnrestrictedName_, transferAttrs_, isTransferAttr_, classifyFund_, payRates_,
-    parseDate_, ymd_, mondayOf_, sameWeek_, periodNum_, weekTypeOf_, clubSlots_, clubMarkers_, loadTimetable_ });
+    parseDate_, ymd_, dateOnlyParts_, fmtDateOnly_, ymdDateOnly_, fmtDateOnlyWithWeekday_, mondayOf_, sameWeek_, periodNum_, weekTypeOf_, clubSlots_, clubMarkers_, loadTimetable_ });
 })();
