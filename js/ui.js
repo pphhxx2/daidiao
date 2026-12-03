@@ -1925,6 +1925,20 @@
   .dd-qtt-leg-in{background:#dcfce7;border-color:#86efac;color:#166534}
   .dd-qtt-leg-out{background:#fee2e2;border-color:#fca5a5;color:#991b1b}
   .dd-qtt-leg-pend{background:#ffedd5;border-color:#fdba74;color:#9a3412}
+  .dd-qtt-mode{display:inline-flex;align-items:stretch;border:1px solid #cbd5e1;border-radius:999px;overflow:hidden;margin:0 0 10px;background:#f8fafc;flex:0 0 auto}
+  .dd-qtt-mode-btn{border:0;background:transparent;padding:6px 16px;font:inherit;font-weight:700;font-size:.9em;cursor:pointer;color:#475569;line-height:1.2;white-space:nowrap}
+  .dd-qtt-mode-btn:hover{background:#e2e8f0}
+  .dd-qtt-mode-btn.is-on{background:#1d4ed8;color:#fff}
+  .dd-qtt-mode-btn.is-on:hover{background:#1e40af;color:#fff}
+  .dd-qtt-mode-btn:focus{outline:2px solid #93c5fd;outline-offset:-2px}
+  .dd-qtt-card.dd-qtt-mode-raw .dd-qtt-leg-in,
+  .dd-qtt-card.dd-qtt-mode-raw .dd-qtt-leg-out,
+  .dd-qtt-card.dd-qtt-mode-raw .dd-qtt-leg-pend{opacity:.38;filter:grayscale(1);pointer-events:none}
+  html[data-dd-theme="glass"] .dd-qtt-mode{background:rgba(255,255,255,.55);border-color:rgba(147,197,253,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  html[data-dd-theme="glass"] .dd-qtt-mode-btn{color:#1e3a8a}
+  html[data-dd-theme="glass"] .dd-qtt-mode-btn:hover{background:rgba(219,234,254,.7)}
+  html[data-dd-theme="glass"] .dd-qtt-mode-btn.is-on{background:linear-gradient(135deg,rgba(37,99,235,.92),rgba(29,78,216,.88));color:#fff}
+  html[data-dd-theme="glass"] .dd-qtt-mode-btn.is-on:hover{background:linear-gradient(135deg,rgba(29,78,216,.96),rgba(30,64,175,.92));color:#fff}
   .dd-qtt-leg-club{background:#e0e7ff;border-color:#a5b4fc;color:#3730a3}
   .dd-qtt-table-wrap{overflow-x:auto;position:relative}
   .dd-qtt-table{width:100%;min-width:680px;border-collapse:collapse;table-layout:fixed;font-size:13px}
@@ -2454,6 +2468,7 @@
     let curTeacher = '';
     let curGrid = null;
     let loadSeq = 0;
+    let curMode = opts.mode === 'raw' ? 'raw' : 'adjusted';
 
     const dateInp = $('#dd-qtt-date', card);
     const rangeEl = $('#dd-qtt-range', card);
@@ -2464,7 +2479,40 @@
     const bodyBox = $('#dd-qtt-body', card);
     const foldBtn = $('#dd-qtt-fold', card);
     const wrapBox = $('#dd-qtt-wrap', card);
+    const legendEl = card.querySelector('.dd-qtt-legend');
     dateInp.value = curDate;
+
+    function syncModeUi() {
+      card.classList.toggle('dd-qtt-mode-raw', curMode === 'raw');
+      card.setAttribute('data-tt-mode', curMode);
+      card.querySelectorAll('.dd-qtt-mode-btn').forEach(btn => {
+        const on = btn.getAttribute('data-mode') === curMode;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    if (opts.showModeSwitch && !card.querySelector('.dd-qtt-mode')) {
+      const bar = document.createElement('div');
+      bar.className = 'dd-qtt-mode';
+      bar.setAttribute('role', 'tablist');
+      bar.setAttribute('aria-label', '課表模式');
+      bar.innerHTML = `<button type="button" class="dd-qtt-mode-btn" data-mode="adjusted" id="dd-qtt-mode-adjusted">調代後課表</button>` +
+        `<button type="button" class="dd-qtt-mode-btn" data-mode="raw" id="dd-qtt-mode-raw">原始課表</button>`;
+      if (legendEl && legendEl.parentNode) legendEl.parentNode.insertBefore(bar, legendEl);
+      else if (bodyBox) bodyBox.insertBefore(bar, bodyBox.firstChild);
+      else card.insertBefore(bar, card.firstChild);
+      bar.addEventListener('click', ev => {
+        const btn = ev.target && ev.target.closest && ev.target.closest('.dd-qtt-mode-btn');
+        if (!btn) return;
+        const next = btn.getAttribute('data-mode') === 'raw' ? 'raw' : 'adjusted';
+        if (next === curMode) return;
+        curMode = next;
+        syncModeUi();
+        loadWeek(curDate, true);
+      });
+    }
+    syncModeUi();
 
     foldBtn.onclick = () => {
       const hidden = bodyBox.style.display === 'none';
@@ -2587,15 +2635,18 @@
       tnameEl.textContent = curTeacher + ' 老師 ';
       const seq = ++loadSeq;
       wrapBox.classList.add('dd-refreshing');
+      card.setAttribute('data-tt-loaded-mode', 'loading');
       google.script.run.withSuccessHandler(g => {
         if (seq !== loadSeq) return;
         wrapBox.classList.remove('dd-refreshing');
         curGrid = g;
         paintTable();
+        card.setAttribute('data-tt-loaded-mode', curMode);
       }).withFailureHandler(() => {
         if (seq !== loadSeq) return;
         wrapBox.classList.remove('dd-refreshing');
-      }).getTeacherSchedule(curTeacher, curDate);
+        card.setAttribute('data-tt-loaded-mode', 'error');
+      }).getTeacherSchedule(curTeacher, curDate, null, curMode === 'raw' ? { mode: 'raw' } : {});
     }
 
     $('#dd-qtt-prev', card).onclick = () => loadWeek(shiftDays(curDate, -7));
@@ -2706,7 +2757,7 @@
         </div>
         <div class="dd-qttp-scroll">
           <div class="dd-qttp-sheet">
-            <h1 class="dd-qttp-title">${esc(curTeacher || '')} 老師 週課表</h1>
+            <h1 class="dd-qttp-title">${esc(curTeacher || '')} 老師 週課表${opts.showModeSwitch ? (curMode === 'raw' ? '（原始課表）' : '（調代後課表）') : ''}</h1>
             <div class="dd-qttp-meta">
               <span>📅 週次區間：${esc(rangeEl.textContent)}${wkInfo ? '（' + esc(wkInfo) + '）' : ''}</span>
               <span>列印日期：${esc(todayStr().replace(/-/g, '/'))}</span>
@@ -2716,7 +2767,7 @@
               <tbody>${rowsHtml}</tbody>
             </table>
             <div class="dd-qttp-foot">
-              <span>圖例：✅ 調入／代課（應出席）　🚫 調出／已請代課（免出席）　⏳ 申請中（待審核）</span>
+              <span>${curMode === 'raw' ? '圖例：原始課表（不含調代課標記）' : '圖例：✅ 調入／代課（應出席）　🚫 調出／已請代課（免出席）　⏳ 申請中（待審核）'}</span>
               <span>教師課務調整系統</span>
             </div>
           </div>
@@ -2877,9 +2928,10 @@
     if (adminTtEsc_) { document.removeEventListener('keydown', adminTtEsc_); adminTtEsc_ = null; }
   }
 
-  function openAdminTtModal(teacherName) {
+  function openAdminTtModal(teacherName, opts) {
     const name = String(teacherName || '').trim();
     if (!name) return;
+    opts = opts || {};
     const inp = document.getElementById('dd-admin-tt-input');
     if (inp) inp.value = name;
     const list = document.getElementById('dd-admin-tt-list');
@@ -2914,7 +2966,7 @@
     const host = ov.querySelector('#dd-admin-tt-body');
     const card = createQueryTimetableCard('dd-admin-tt-card');
     host.appendChild(card);
-    bindQueryTimetableCard(card, { teacher: name, syncFromLogin: false, hookDoSearch: false });
+    bindQueryTimetableCard(card, { teacher: name, syncFromLogin: false, hookDoSearch: false, showModeSwitch: !!opts.showModeSwitch });
   }
   function showClosedPage_(ow) {
     if (document.getElementById('dd-closed')) return;
@@ -3125,22 +3177,14 @@ html:not([data-dd-theme="glass"]) .action-bar{background:rgba(44,62,80,.70)!impo
     setInterval(tick, 1000);
   }
 
+  function closeScheduleModal_(event) {
+    if (!event || event.target === event.currentTarget || event.target === document.getElementById('dd-admin-tt-modal') ||
+        (event.target && event.target.classList && event.target.classList.contains('modal-close'))) {
+      closeAdminTtModal();
+    }
+  }
   function mountScheduleModal() {
     if (page !== 'admin_sub_audit' && page !== 'admin_swap_audit') return;
-    if (!document.getElementById('schedule-modal')) {
-      const wrap = document.createElement('div');
-      wrap.id = 'schedule-modal';
-      wrap.className = 'modal-overlay';
-      wrap.setAttribute('onclick', 'closeModal(event)');
-      wrap.innerHTML = `<div class="modal-box" onclick="event.stopPropagation()">
-        <div class="modal-header">
-          <div id="modal-title-text" class="modal-title">老師課表</div>
-          <div class="modal-close" onclick="closeModal()">×</div>
-        </div>
-        <div class="modal-body" id="modal-content">載入中...</div>
-      </div>`;
-      document.body.appendChild(wrap);
-    }
     document.addEventListener('click', ev => {
       const el = ev.target && ev.target.closest && ev.target.closest('.dd-name-link');
       if (!el) return;
@@ -3156,52 +3200,11 @@ html:not([data-dd-theme="glass"]) .action-bar{background:rgba(44,62,80,.70)!impo
       if (name) viewSchedule(name);
     });
     window.viewSchedule = viewSchedule;
-    window.closeModal = closeModal;
-    window.renderScheduleTable = renderScheduleTable;
+    window.closeModal = closeScheduleModal_;
   }
   function viewSchedule(teacherName) {
     if (!teacherName || teacherName === 'undefined') return;
-    const modal = document.getElementById('schedule-modal');
-    const title = document.getElementById('modal-title-text');
-    const content = document.getElementById('modal-content');
-    if (!modal || !content) return;
-    if (title) title.textContent = `${teacherName} 老師課表`;
-    content.innerHTML = '<div style="text-align:center; padding:20px; color:#666; font-size:1.05em;">⏳ 資料讀取中...</div>';
-    modal.style.display = 'flex';
-    google.script.run.withSuccessHandler(renderScheduleTable).withFailureHandler(err => {
-      content.innerHTML = `<div style="color:#c0392b; text-align:center; padding:20px;">❌ 讀取失敗：${esc((err && err.message) || err)}</div>`;
-    }).getTeacherSchedule(teacherName, todayStr());
-  }
-  function closeModal(event) {
-    const modal = document.getElementById('schedule-modal');
-    if (!modal) return;
-    if (!event || event.target === modal || (event.target && event.target.classList && event.target.classList.contains('modal-close'))) {
-      modal.style.display = 'none';
-    }
-  }
-  function renderScheduleTable(data) {
-    const content = document.getElementById('modal-content');
-    if (!content) return;
-    const rows = Array.isArray(data) ? data : [];
-    if (!rows.length) { content.innerHTML = '<div style="text-align:center; padding:28px; color:#999;">查無此教師的課表資料</div>'; return; }
-    let html = `<table class="schedule-table"><thead><tr><th style="width:10%;">節</th><th style="width:18%;">一</th><th style="width:18%;">二</th><th style="width:18%;">三</th><th style="width:18%;">四</th><th style="width:18%;">五</th></tr></thead><tbody>`;
-    for (let i = 0; i < 4; i++) html += createScheduleRow_(i + 1, rows[i]);
-    html += `<tr class="lunch-row"><td>午</td><td colspan="5">午 休 時 間</td></tr>`;
-    for (let i = 4; i < 8; i++) html += createScheduleRow_(i + 1, rows[i]);
-    html += '</tbody></table>';
-    content.innerHTML = html;
-  }
-  function createScheduleRow_(period, rowData) {
-    let tr = `<tr><td style="font-weight:bold; color:#555;">${period}</td>`;
-    const cells = Array.isArray(rowData) ? rowData : [];
-    for (let k = 0; k < 5; k++) {
-      const cell = cells[k];
-      if (cell && cell.course) {
-        tr += `<td style="background-color:#fff;"><div class="cell-course">${esc(cell.course)}</div><div class="cell-class">${esc(cell.className || '')}</div><div class="cell-attr">${esc(cell.attr || '')}</div></td>`;
-      } else { tr += `<td></td>`; }
-    }
-    tr += '</tr>';
-    return tr;
+    openAdminTtModal(teacherName, { showModeSwitch: true });
   }
 
   // ------------------------------------------------------------------ 審核狀態膠囊、批量封存
