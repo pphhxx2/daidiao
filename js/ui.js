@@ -1891,12 +1891,21 @@
   .dd-admin-tt-pick .suggestions-list{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid #cbd5e1;border-radius:0 0 8px 8px;max-height:240px;overflow:auto;z-index:40;display:none;box-shadow:0 6px 16px rgba(15,23,42,.12)}
   .dd-admin-tt-pick .suggestions-list div{padding:8px 10px;cursor:pointer}
   .dd-admin-tt-pick .suggestions-list div:hover{background:#eef2ff}
-  #dd-admin-tt-modal.modal-overlay{z-index:20000;align-items:center;justify-content:center;padding:16px}
-  #dd-admin-tt-modal .dd-admin-tt-modal-box{width:85vw;max-width:1000px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;background:#fff;border-radius:12px}
-  #dd-admin-tt-modal .modal-header{padding:10px 18px;flex:0 0 auto;display:flex;justify-content:space-between;align-items:center}
+  /* 總表教師課表蓋版：本頁沒有 .modal-overlay 結構樣式，需在此補齊，否則會落到頁面最下方 */
+  #dd-admin-tt-modal.modal-overlay{position:fixed;inset:0;width:100%;height:100%;background:rgba(0,0,0,.55);z-index:20000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+  #dd-admin-tt-modal .dd-admin-tt-modal-box{width:85vw;max-width:1000px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;background:#fff;border-radius:12px;box-shadow:0 10px 40px rgba(15,23,42,.28)}
+  #dd-admin-tt-modal .modal-header{padding:10px 18px;flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;background:#2c3e50;color:#fff}
+  #dd-admin-tt-modal .modal-title{font-size:1.12em;font-weight:bold;color:inherit}
+  #dd-admin-tt-modal .modal-close{cursor:pointer;font-size:1.5em;color:#ccc;line-height:1;padding:0 4px}
+  #dd-admin-tt-modal .modal-close:hover{color:#fff}
   #dd-admin-tt-modal .modal-body{padding:8px 16px 16px;overflow:auto;flex:1 1 auto;min-height:0}
   #dd-admin-tt-modal .dd-qtt-card{margin:0;box-shadow:none;border:none;padding:8px 0 0}
-  html[data-dd-theme="glass"] #dd-admin-tt-modal .dd-admin-tt-modal-box{background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(239,246,255,.7));backdrop-filter:blur(18px)}
+  html[data-dd-theme="glass"] #dd-admin-tt-modal .dd-admin-tt-modal-box{background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(239,246,255,.7));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  html[data-dd-theme="glass"] #dd-admin-tt-modal .modal-header{background:linear-gradient(135deg,rgba(239,246,255,.90),rgba(219,234,254,.82));color:#1e3a8a;border-bottom:1px solid rgba(147,197,253,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  html[data-dd-theme="glass"] #dd-admin-tt-modal .modal-close{color:#475569}
+  html[data-dd-theme="glass"] #dd-admin-tt-modal .modal-close:hover{color:#1e3a8a}
+  .dd-query-tt-link{cursor:pointer;color:inherit;text-decoration:inherit;background:none;border:0;padding:0;margin:0;font:inherit;font-weight:inherit;line-height:inherit;border-radius:0}
+  .dd-query-tt-link:hover,.dd-query-tt-link:focus{text-decoration:underline;text-underline-offset:2px;outline:none}
 
   .dd-qtt-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px dashed #cbd5e1}
   .dd-qtt-title-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -2827,6 +2836,45 @@
     document.addEventListener('click', ev => {
       if (!box.contains(ev.target)) list.style.display = 'none';
     });
+    if (!document.documentElement.dataset.ddQueryTtBound) {
+      document.documentElement.dataset.ddQueryTtBound = '1';
+      document.addEventListener('click', ev => {
+        const el = ev.target && ev.target.closest && ev.target.closest('.dd-query-tt-link');
+        if (!el) return;
+        ev.preventDefault();
+        const name = el.getAttribute('data-teacher');
+        if (name) openAdminTtModal(name);
+      });
+      document.addEventListener('keydown', ev => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        const el = ev.target && ev.target.closest && ev.target.closest('.dd-query-tt-link');
+        if (!el || el !== ev.target) return;
+        ev.preventDefault();
+        const name = el.getAttribute('data-teacher');
+        if (name) openAdminTtModal(name);
+      });
+    }
+  }
+
+  function linkTeacherNames(text, extraClass) {
+    const raw = String(text == null ? '' : text);
+    if (!raw.trim()) return '';
+    const cls = ('dd-query-tt-link' + (extraClass ? (' ' + extraClass) : '')).trim();
+    return raw.split(/([、，,／/]+)/).map(part => {
+      if (!part) return '';
+      if (/^[、，,／/\s]+$/.test(part)) return esc(part);
+      const name = part.trim();
+      if (!name) return esc(part);
+      return `<span class="${cls}" data-teacher="${esc(name)}" title="點擊查看課表" role="button" tabindex="0">${esc(name)}</span>`;
+    }).join('');
+  }
+
+  let adminTtEsc_ = null;
+  function closeAdminTtModal() {
+    const ov = document.getElementById('dd-admin-tt-modal');
+    if (ov) ov.remove();
+    document.body.style.overflow = '';
+    if (adminTtEsc_) { document.removeEventListener('keydown', adminTtEsc_); adminTtEsc_ = null; }
   }
 
   function openAdminTtModal(teacherName) {
@@ -2836,30 +2884,33 @@
     if (inp) inp.value = name;
     const list = document.getElementById('dd-admin-tt-list');
     if (list) list.style.display = 'none';
-    let ov = document.getElementById('dd-admin-tt-modal');
-    if (ov) ov.remove();
-    ov = document.createElement('div');
+    closeAdminTtModal();
+    const ov = document.createElement('div');
     ov.id = 'dd-admin-tt-modal';
     ov.className = 'modal-overlay';
     ov.style.display = 'flex';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = `<div class="modal-box dd-admin-tt-modal-box" onclick="event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">📅 ${esc(name)} 老師週課表</div>
-        <div class="modal-close" data-tt-close="1">×</div>
+        <div class="modal-close" data-tt-close="1" title="關閉" role="button" tabindex="0">×</div>
       </div>
       <div class="modal-body" id="dd-admin-tt-body"></div>
     </div>`;
     document.body.appendChild(ov);
-    const close = (ev) => {
+    document.body.style.overflow = 'hidden';
+    const onCloseClick = (ev) => {
       if (!ev || ev.target === ov || (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-tt-close'))) {
-        ov.remove();
+        closeAdminTtModal();
       }
     };
-    ov.addEventListener('click', close);
-    ov.querySelector('.modal-close').addEventListener('click', close);
-    document.addEventListener('keydown', function onEsc(ev) {
-      if (ev.key === 'Escape') { ov.remove(); document.removeEventListener('keydown', onEsc); }
-    });
+    ov.addEventListener('click', onCloseClick);
+    ov.querySelector('.modal-close').addEventListener('click', onCloseClick);
+    adminTtEsc_ = function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); closeAdminTtModal(); }
+    };
+    document.addEventListener('keydown', adminTtEsc_);
     const host = ov.querySelector('#dd-admin-tt-body');
     const card = createQueryTimetableCard('dd-admin-tt-card');
     host.appendChild(card);
@@ -3318,5 +3369,5 @@ html:not([data-dd-theme="glass"]) .action-bar{background:rgba(44,62,80,.70)!impo
 
   /** [修正] 送出前確認按「返回修改」→ 不是錯誤（頁面的失敗處理先判斷這個） */
   function isCancelled(e) { return !!e && e.code === 'CANCELLED'; }
-  window.DaidiaoUI = { isCancelled, beforeCall, decorateCell, confirmBox, promptBox, alertBox, esc, page, mountDateRequired, requireDate, todayStr, weekKey, dayIndex, afterRender, restoreMarks, cachedFor, refreshSchedule, teacherName, offerWithdraw, hideWithdraw, collectSubForm: collectSubForm_, openAuditEditModal, formatTaipeiClock: formatTaipeiClock_, auditDecisionHtml, auditRejectReasonHtml, enterBulkArchiveMode, exitBulkArchiveMode, syncBulkArchiveMode, isPassStatus, isRejectStatus, isPendingStatus, statusLabel };
+  window.DaidiaoUI = { isCancelled, beforeCall, decorateCell, confirmBox, promptBox, alertBox, esc, page, mountDateRequired, requireDate, todayStr, weekKey, dayIndex, afterRender, restoreMarks, cachedFor, refreshSchedule, teacherName, offerWithdraw, hideWithdraw, collectSubForm: collectSubForm_, openAuditEditModal, formatTaipeiClock: formatTaipeiClock_, auditDecisionHtml, auditRejectReasonHtml, enterBulkArchiveMode, exitBulkArchiveMode, syncBulkArchiveMode, isPassStatus, isRejectStatus, isPendingStatus, statusLabel, openAdminTtModal, closeAdminTtModal, linkTeacherNames };
 })();
