@@ -2006,6 +2006,7 @@
   body.dd-print-teacher .print-sheet.dd-sheet-teacher{display:block !important}
   body.dd-print-teacher .print-sheet.dd-sheet-default{display:none !important}
   body:not(.dd-print-teacher) .print-sheet.dd-sheet-default:has(+ .print-sheet.dd-sheet-teacher){page-break-after:auto !important;break-after:auto !important}
+  .print-sheet table,.print-sheet th,.print-sheet td,.print-sheet td div{text-align:center !important}
   @media print{
     .print-sheet.dd-sheet-teacher{display:none !important}
     body.dd-print-teacher .print-sheet.dd-sheet-teacher{display:block !important}
@@ -2016,6 +2017,7 @@
       display:flex !important;flex-direction:column !important;align-items:center !important;
     }
     .print-sheet{margin-left:auto !important;margin-right:auto !important}
+    .print-sheet table,.print-sheet th,.print-sheet td,.print-sheet td div{text-align:center !important}
   }`;
   document.head.appendChild(css);
   // ------------------------------------------------------------------ [修正] 調課/代課/批量代課：每一邊的標題列排成一行
