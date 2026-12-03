@@ -1999,16 +1999,23 @@
   .dd-qttp-note-pend{background:#ffedd5!important;border:1px dashed #ea580c!important;color:#7c2d12!important}
   .dd-qttp-note-club{background:#e0e7ff!important;border:1px solid #4f46e5!important;color:#1e1b4b!important}
   .dd-qttp-foot{margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:9pt;color:#333;font-weight:bold}
-  /* 代課通知單：預設印班級聯＋教務處；切換對象才顯示老師聯（班級聯不帶經費／鐘點費） */
-  .dd-sheet-teacher{display:none !important}
-  body.dd-print-teacher .dd-sheet-teacher{display:block !important}
-  body.dd-print-teacher .dd-sheet-default{display:none !important}
+  /* 通知單：預設只顯示／列印班級＋教務處留存聯；切換對象才顯示老師聯。
+     選擇器必須比各頁 @media print 的 .print-sheet { display:block !important } 更具體，
+     否則確認列印會把畫面上已隱藏的老師聯一併印出。 */
+  .print-sheet.dd-sheet-teacher{display:none !important}
+  body.dd-print-teacher .print-sheet.dd-sheet-teacher{display:block !important}
+  body.dd-print-teacher .print-sheet.dd-sheet-default{display:none !important}
   body:not(.dd-print-teacher) .print-sheet.dd-sheet-default:has(+ .print-sheet.dd-sheet-teacher){page-break-after:auto !important;break-after:auto !important}
   @media print{
-    .dd-sheet-teacher{display:none !important}
-    body.dd-print-teacher .dd-sheet-teacher{display:block !important}
-    body.dd-print-teacher .dd-sheet-default{display:none !important}
+    .print-sheet.dd-sheet-teacher{display:none !important}
+    body.dd-print-teacher .print-sheet.dd-sheet-teacher{display:block !important}
+    body.dd-print-teacher .print-sheet.dd-sheet-default{display:none !important}
     body:not(.dd-print-teacher) .print-sheet.dd-sheet-default:has(+ .print-sheet.dd-sheet-teacher){page-break-after:auto !important;break-after:auto !important}
+    #print-preview-box,.a4-preview-container,.print-content-wrapper{
+      width:100% !important;margin-left:auto !important;margin-right:auto !important;
+      display:flex !important;flex-direction:column !important;align-items:center !important;
+    }
+    .print-sheet{margin-left:auto !important;margin-right:auto !important}
   }`;
   document.head.appendChild(css);
   // ------------------------------------------------------------------ [修正] 調課/代課/批量代課：每一邊的標題列排成一行
