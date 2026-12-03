@@ -142,12 +142,15 @@
     
     /* 列印時取消縮放，還原 100% 大小 */
     #print-preview-box {
-      width: 297mm !important; 
-      height: 210mm !important;
+      width: 100% !important;
+      height: auto !important;
       transform: none !important; /* 取消螢幕的 scale(0.85) */
-      margin: 0 !important; 
+      margin: 0 auto !important;
       box-shadow: none !important;
       padding: 0 !important; /* 外層 padding 歸零，靠內部 padding */
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
     }
     
     /* 強制列印背景色 */
@@ -381,6 +384,18 @@
          .print-content-wrapper { width: 100% !important; display: block !important; transform: none !important; }
          .print-sheet { width: 296mm !important; height: 209mm !important; margin: 0 auto !important; box-shadow: none !important; display: block !important; overflow: hidden !important; }
          .print-sheet:last-child { page-break-after: auto !important; break-after: auto !important; }
+         /* 確認列印：預設只印班級／教務處留存聯；切換對象後才印老師聯 */
+         /* 確認列印：通知單在紙張上水平置中 */
+         #print-preview-box, .a4-preview-container, .print-content-wrapper {
+            width: 100% !important;
+            margin-left: auto !important; margin-right: auto !important;
+            display: flex !important; flex-direction: column !important;
+            align-items: center !important; justify-content: flex-start !important;
+         }
+         .print-sheet { margin-left: auto !important; margin-right: auto !important; }
+         body:not(.dd-print-teacher) .print-sheet.dd-sheet-teacher { display: none !important; }
+         body.dd-print-teacher .print-sheet.dd-sheet-default { display: none !important; }
+         body:not(.dd-print-teacher) .print-sheet.dd-sheet-default:has(+ .print-sheet.dd-sheet-teacher) { page-break-after: auto !important; break-after: auto !important; }
       }
 
       /* --- ★★★ 課表視窗樣式 (StyleSchedule 的部分) ★★★ --- */
