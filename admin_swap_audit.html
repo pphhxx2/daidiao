@@ -429,16 +429,6 @@
       </div>
     </div>
 
-    <div id="schedule-modal" class="modal-overlay" onclick="closeModal(event)">
-      <div class="modal-box" onclick="event.stopPropagation()">
-        <div class="modal-header">
-          <div id="modal-title-text" class="modal-title">老師課表</div>
-          <div class="modal-close" onclick="closeModal()">×</div>
-        </div>
-        <div class="modal-body" id="modal-content">載入中...</div>
-      </div>
-    </div>
-
     <div class="container">
       <div class="header">
         <h2>
@@ -707,47 +697,19 @@
          }
       }
 
-      // ==========================================
-      // ★★★ 課表查詢功能 (JS 直接內嵌) ★★★
-      // ==========================================
+      // 課表查詢：改走 ui.js 共用蓋版（與總表查詢同一週課表元件，並可切換調代後／原始）
       function viewSchedule(teacherName) {
         if (!teacherName || teacherName === 'undefined') return;
-        const modal = document.getElementById('schedule-modal');
-        const title = document.getElementById('modal-title-text');
-        const content = document.getElementById('modal-content');
-        title.textContent = `${teacherName} 老師課表`;
-        content.innerHTML = '<div style="text-align:center; padding:30px; color:#666; font-size:1.1em;">⏳ 資料讀取中...</div>';
-        modal.style.display = 'flex';
-        google.script.run.withSuccessHandler(renderScheduleTable).withFailureHandler(err => {
-             content.innerHTML = `<div style="color:#c0392b; text-align:center; padding:20px;">❌ 讀取失敗：${err.message}</div>`;
-        }).getTeacherSchedule(teacherName, new Date().toISOString().slice(0, 10));   // [需求#5][需求#3] 本週課表
+        if (window.DaidiaoUI && typeof DaidiaoUI.openAdminTtModal === 'function') {
+          DaidiaoUI.openAdminTtModal(teacherName, { showModeSwitch: true });
+        }
       }
       function closeModal(event) {
-        const modal = document.getElementById('schedule-modal');
-        if (!event || event.target === modal || event.target.classList.contains('modal-close')) { modal.style.display = 'none'; }
-      }
-      function renderScheduleTable(data) {
-        const content = document.getElementById('modal-content');
-        if (!data || data.length === 0) { content.innerHTML = '<div style="text-align:center; padding:40px; color:#999;">查無此教師的課表資料</div>'; return; }
-        let html = `<table class="schedule-table"><thead><tr><th style="width:10%;">節</th><th style="width:18%;">一</th><th style="width:18%;">二</th><th style="width:18%;">三</th><th style="width:18%;">四</th><th style="width:18%;">五</th></tr></thead><tbody>`;
-        for (let i = 0; i < 4; i++) { if (i < data.length) html += createRow(i + 1, data[i]); }
-        html += `<tr class="lunch-row"><td>午</td><td colspan="5">午 休 時 間</td></tr>`;
-        for (let i = 4; i < 8; i++) { if (i < data.length) html += createRow(i + 1, data[i]); }
-        html += '</tbody></table>';
-        content.innerHTML = html;
-      }
-      function createRow(period, rowData) {
-        let tr = `<tr><td style="font-weight:bold; color:#555;">${period}</td>`;
-        if (!rowData) { for(let k=0; k<5; k++) tr += `<td></td>`; } 
-        else {
-           rowData.forEach(cell => {
-             if (cell && cell.course) {
-               tr += `<td style="background-color:#fff;"><div class="cell-course">${cell.course}</div><div class="cell-class">${cell.className || ''}</div><div class="cell-attr">${cell.attr || ''}</div></td>`;
-             } else { tr += `<td></td>`; }
-           });
+        if (window.DaidiaoUI && typeof DaidiaoUI.closeAdminTtModal === 'function') {
+          if (!event || event.target === event.currentTarget || (event.target && event.target.classList && event.target.classList.contains('modal-close'))) {
+            DaidiaoUI.closeAdminTtModal();
+          }
         }
-        tr += '</tr>';
-        return tr;
       }
 
     </script>
