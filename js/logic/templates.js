@@ -821,10 +821,10 @@ function _createPrintSlip_(opt, spec) {
   const getCell = spec.getCell || opt.getCell;
   let rowsHtml = '';
   for (let p = 1; p <= 8; p++) {
-    rowsHtml += `<tr><td style="border:1px solid #000; padding:2px; height:35px; vertical-align:middle;">${p}</td>`;
+    rowsHtml += `<tr><td style="border:1px solid #000; padding:2px; height:35px; vertical-align:middle; text-align:center;">${p}</td>`;
     for (let d = 1; d <= 5; d++) {
       const cellData = (getCell && getCell(d, p)) || { html: "&nbsp;", style: "" };
-      rowsHtml += `<td style="border:1px solid #000; padding:2px; height:35px; vertical-align:middle; ${cellData.style || ''}">${cellData.html || "&nbsp;"}</td>`;
+      rowsHtml += `<td style="border:1px solid #000; padding:2px; height:35px; vertical-align:middle; text-align:center; ${cellData.style || ''}">${cellData.html || "&nbsp;"}</td>`;
     }
     rowsHtml += `</tr>`;
   }
