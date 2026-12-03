@@ -886,7 +886,7 @@
 
         if (cell.course || cell.className) {
           const attrHtml = cell.attr ? `<span class="course-attr">(${esc(cell.attr)})</span>` : '';
-          td.innerHTML = `<div class="course-name">${esc(cell.course)}${attrHtml}</div>`
+          td.innerHTML = `<div class="course-name"><span class="course-text">${esc(cell.course)}</span>${attrHtml}</div>`
             + (cell.className ? `<div class="class-name">${esc(cell.className)}</div>` : '');
         } else {
           td.innerHTML = '<span class="empty-hint">-</span>';
@@ -1663,7 +1663,9 @@
   .dd-fixrows #body-A td.mirror-cell,.dd-fixrows #body-B td.mirror-cell{border:1px solid #ccc!important;box-shadow:none!important;outline:3px dashed #3498db;outline-offset:-4px}
   .dd-cell-inner{height:60px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;width:100%}
   .dd-cell-inner>*{max-width:100%;min-width:0;margin-top:0!important}
-  .dd-cell-inner .course-name{margin-bottom:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dd-cell-inner .course-name{margin-bottom:0!important;display:flex;flex-direction:row;align-items:center;justify-content:center;min-width:0;max-width:100%;overflow:hidden}
+  .dd-cell-inner .course-name .course-text{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dd-cell-inner .course-name .course-attr{flex-shrink:0;white-space:nowrap}
   .dd-cell-inner .class-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dd-cell-inner .dd-cell-note,.dd-cell-inner .dd-nosub-tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:14px;padding:0 3px}
   .dd-nosub.dd-locked{background:repeating-linear-gradient(45deg,#f6f1e7,#f6f1e7 6px,#ede4d3 6px,#ede4d3 12px)!important;color:#8a7a5c!important}
