@@ -383,6 +383,14 @@
       if (iconEl) iconEl.textContent = state.order === 'asc' ? '▲' : '▼';
     }
 
+    function ttName(name, extraClass) {
+      if (window.DaidiaoUI && typeof DaidiaoUI.linkTeacherNames === 'function') {
+        return DaidiaoUI.linkTeacherNames(name, extraClass);
+      }
+      const t = (name == null ? '' : String(name));
+      return t;
+    }
+
     function renderSubs(subs) {
       const tbody = document.getElementById('sub-tbody');
       if (!subs || subs.length === 0) {
@@ -429,9 +437,9 @@
                <span style="color:#666; font-size:0.9em;">${row.course}</span>
             </td>
             <td>${attrHtml}</td> <td>
-               <span style="text-decoration:line-through; color:#95a5a6;">${row.origTeacher}</span> 
+               <span style="text-decoration:line-through; color:#95a5a6;">${ttName(row.origTeacher)}</span> 
                <span style="color:#bdc3c7; font-weight:bold;"> ➝ </span> 
-               <span class="teacher-highlight">${row.subTeacher}</span>
+               <span class="teacher-highlight">${ttName(row.subTeacher)}</span>
             </td>
             <td>${leaveHtml} ${noteHtml}</td>
             <td>${payHtml}</td> </tr>
@@ -469,14 +477,14 @@
             </td>
             <td>${getStatusTag(row.status)}</td>
             <td>
-              <div style="margin-bottom:4px;"><span class="teacher-highlight">${row.teacherA}</span> 老師</div>
+              <div style="margin-bottom:4px;"><span class="teacher-highlight">${ttName(row.teacherA)}</span> 老師</div>
               <div style="font-size:0.9em; line-height:1.4;">
                 <span style="color:#95a5a6;">原時段：</span>${row.dateA} ${pA} (${row.classA} ${row.courseA})<br>
                 <span style="color:#e67e22; font-weight:bold;">調課至：</span>${row.dateB} ${pB}
               </div>
             </td>
             <td>
-              <div style="margin-bottom:4px;"><span class="teacher-highlight">${row.teacherB}</span> 老師</div>
+              <div style="margin-bottom:4px;"><span class="teacher-highlight">${ttName(row.teacherB)}</span> 老師</div>
               <div style="font-size:0.9em; line-height:1.4;">
                 <span style="color:#95a5a6;">原時段：</span>${row.dateB} ${pB} (${row.classB} ${row.courseB})<br>
                 <span style="color:#e67e22; font-weight:bold;">調課至：</span>${row.dateA} ${pA}
