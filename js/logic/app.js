@@ -302,8 +302,15 @@
     }
   }
   L.examDayInfo = function (dateV) { return examInfo_(dateV); };
-  /** grid[節次 0-7][星期 0-4] = { course, className, attr, note?, mark? }；給日期時套用該週的班會/社團與已核准的調代課；excludeSerial 供審核編輯時排除自身單號 */
-  L.getTeacherSchedule = async function (teacherName, dateStr, excludeSerial) {
+  /** grid[節次 0-7][星期 0-4] = { course, className, attr, note?, mark? }；給日期時套用該週的班會/社團與已核准的調代課；excludeSerial 供審核編輯時排除自身單號。
+   *  第 4 參數 opts（或第 3 參數若為物件）{ mode:'raw' } 或 { overlay:false } 時不套用調代課疊加／申請中／鎖定，仍套用班會社團與段考日。預設行為不變。 */
+  L.getTeacherSchedule = async function (teacherName, dateStr, excludeSerial, opts) {
+    if (excludeSerial && typeof excludeSerial === 'object' && !Array.isArray(excludeSerial) && opts == null) {
+      opts = excludeSerial;
+      excludeSerial = opts.excludeSerial || '';
+    }
+    opts = opts || {};
+    const raw = opts.mode === 'raw' || opts.overlay === false;
     await Store.load(['教師課表', '系統設定', '週次設定'].concat(dateStr ? [SWAP_APP, SWAP_REC, SUB_APP, SUB_REC, '段考日'] : []), dateStr ? { force: true } : {});   // 鎖定狀態要最新（送出/撤回後才能解鎖）
     const tt = loadTimetable_();
     const t = tt.find(teacherName);
@@ -313,9 +320,11 @@
     const date = parseDate_(dateStr);
     if (date) {
       applyClubWeek_(grid, date);
-      applyOverlay_(grid, t.name, date, excludeSerial);
-      applyPendingOverlay_(grid, t.name, date, excludeSerial);
-      applyLocks_(grid, t.name, date, excludeSerial);
+      if (!raw) {
+        applyOverlay_(grid, t.name, date, excludeSerial);
+        applyPendingOverlay_(grid, t.name, date, excludeSerial);
+        applyLocks_(grid, t.name, date, excludeSerial);
+      }
       applyExamDays_(grid, date);
       const wt = openTable_('週次設定');
       const wkHit = wt ? wt.rows().find(r => { const s = parseDate_(r.v('weekStart')); return s && sameWeek_(s, date); }) : null;
